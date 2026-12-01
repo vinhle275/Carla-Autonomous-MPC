@@ -1,4 +1,4 @@
-set(MPC_UPSTREAM_DIR ${CMAKE_SOURCE_DIR}/mpc_upstream)
+set(MPC_UPSTREAM_DIR ${CMAKE_SOURCE_DIR}/..)
 
 add_library(av_osqp_static STATIC
     ${MPC_UPSTREAM_DIR}/third_party/osqp/src/algebra_libs.c

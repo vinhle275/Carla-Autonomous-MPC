@@ -1,0 +1,18 @@
+{
+    "generation-by" : "PARA, PopcornSAR",
+    "autosar-version" : "R25-11",
+    "manifest-type" : "function-group-manifest",
+    "function-group-name" : "MachineFG",
+    "meta-model-identifier" : "MachineFG",
+    "init-state" : "Off",
+    "function-group-states" : [
+        {
+            "state" : "Off",
+            "meta-model-identifier" : "MachineFG/Off"
+        },
+        {
+            "state" : "Startup",
+            "meta-model-identifier" : "MachineFG/Startup"
+        }
+    ]
+}

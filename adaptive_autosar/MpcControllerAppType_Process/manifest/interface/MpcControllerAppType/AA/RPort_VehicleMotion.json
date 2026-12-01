@@ -1,0 +1,35 @@
+{
+    "generation-by" : "PARA, PopcornSAR",
+    "autosar-version" : "R25-11",
+    "manifest-type" : "service-instance-manifest",
+    "port-type" : "rport",
+    "instance-specifier" : "MpcControllerAppType/AA/RPort_VehicleMotion",
+    "service-protocol" : "someip",
+    "service-instance-name" : "VehicleStateService_ConsumerInstance",
+    "service-name" : "VehicleStateServiceInterface",
+    "service-id" : "4096",
+    "instance-id" : "1",
+    "major-version" : "1",
+    "minor-version" : "ANY",
+    "client-id" : "40961",
+    "events" : [
+        {
+            "name" : "VehicleStateEvent",
+            "event-id" : "1",
+            "transport" : "udp",
+            "max-segment-len" : "0",
+            "separation-time" : "0.0"
+        },
+        {
+            "name" : "TrajectoryEvent",
+            "event-id" : "2",
+            "transport" : "udp",
+            "max-segment-len" : "0",
+            "separation-time" : "0.0"
+        }
+    ],
+    "methods" : [
+    ],
+    "fields" : [
+    ]
+}

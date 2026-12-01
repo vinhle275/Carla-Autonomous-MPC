@@ -1,0 +1,54 @@
+# ================================================================================================
+# Copyright 2026. PopcornSAR Co.,Ltd. All rights reserved.
+#
+# This software is copyright protected and proprietary to PopcornSAR Co.,Ltd.
+# PopcornSAR Co.,Ltd. grants to you only those rights as set out in the license conditions.
+#
+# More information is available at https://www.autosar.io
+# ================================================================================================
+#
+# OpenSSL 3.1.2 FIPS provider activation config -- TEMPLATE.
+#
+# Installed verbatim to $PARA_SDK/etc/crypto/openssl-fips.cnf.in. This is NOT a usable
+# openssl.cnf by itself: the `.include` line's target below is a placeholder token (see the
+# actual line further down) that $PARA_SDK/external/bin/para-fipsinstall.sh substitutes, on the
+# target machine, with the absolute path to THAT machine's fipsmodule.cnf (produced by `openssl
+# fipsinstall`, which embeds an HMAC over the exact fips.so binary present on that machine). The
+# rendered file lands at $PARA_DATA/crypto/openssl-fips.cnf -- the SDK ships only this template,
+# never a rendered copy (OpenSSL's README-FIPS: fipsmodule.cnf/openssl-fips.cnf "must not be
+# copied ... from one machine to another"). NOTE: because the substitution is a literal
+# find-and-replace of that placeholder token, do not spell the token out elsewhere in this file
+# (comments included) -- it would be substituted there too.
+#
+# ara::crypto's OsslRuntime (a later cycle-1 task) loads this into a dedicated OSSL_LIB_CTX, not
+# the process-global default context -- FastDDS statically links its own OpenSSL into the same
+# process, so activating FIPS process-globally is not an option. Concretely: OsslRuntime is
+# expected to load this file into its own OSSL_LIB_CTX (e.g. via
+# CONF_modules_load_file_with_libctx()) rather than through the process-wide
+# OPENSSL_init_crypto()/OPENSSL_CONF path -- both `providers` and `alg_section` below then apply
+# only within that dedicated context, leaving the process-global default context (and whatever
+# FastDDS's separately-linked OpenSSL is doing) untouched.
+#
+# Structure below is the canonical example from OpenSSL 3.1.2's own doc/man7/fips_module.pod
+# ("Installing the FIPS module" / config file section) -- followed verbatim rather than
+# reconstructed, since that pod ships inside the exact validated source tree fips.so is built
+# from and is the authoritative reference for this file's shape.
+
+config_diagnostics = 1
+openssl_conf = openssl_init
+
+.include @FIPSMODULE_CNF_PATH@
+
+[openssl_init]
+providers = provider_sect
+alg_section = algorithm_sect
+
+[provider_sect]
+fips = fips_sect
+base = base_sect
+
+[base_sect]
+activate = 1
+
+[algorithm_sect]
+default_properties = fips=yes

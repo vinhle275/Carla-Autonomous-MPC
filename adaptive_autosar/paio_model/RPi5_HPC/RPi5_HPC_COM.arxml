@@ -1,0 +1,469 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<AUTOSAR xmlns="http://autosar.org/schema/r4.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://autosar.org/schema/r4.0 AUTOSAR_00054.xsd">
+  <AR-PACKAGES>
+    <AR-PACKAGE>
+      <SHORT-NAME>System</SHORT-NAME>
+      <AR-PACKAGES>
+        <AR-PACKAGE>
+          <SHORT-NAME>MachineDesign</SHORT-NAME>
+          <ELEMENTS>
+            <MACHINE-DESIGN>
+              <SHORT-NAME>RPi5_HPC</SHORT-NAME>
+              <COMMUNICATION-CONNECTORS>
+                <ETHERNET-COMMUNICATION-CONNECTOR>
+                  <SHORT-NAME>RPi5_EthConnector</SHORT-NAME>
+                  <COMM-CONTROLLER-REF DEST="ETHERNET-COMMUNICATION-CONTROLLER">/System/MachineDesign/RPi5_HPC/RPi5_EthController</COMM-CONTROLLER-REF>
+                  <AP-APPLICATION-ENDPOINTS>
+                    <AP-APPLICATION-ENDPOINT>
+                      <SHORT-NAME>RPi5_HPC_RPi5_EthConnector_UDP_31000</SHORT-NAME>
+                      <TP-CONFIGURATION>
+                        <UDP-TP>
+                          <UDP-TP-PORT>
+                            <PORT-NUMBER>31000</PORT-NUMBER>
+                          </UDP-TP-PORT>
+                        </UDP-TP>
+                      </TP-CONFIGURATION>
+                    </AP-APPLICATION-ENDPOINT>
+                    <AP-APPLICATION-ENDPOINT>
+                      <SHORT-NAME>RPi5_HPC_RPi5_EthConnector_UDP_31001</SHORT-NAME>
+                      <TP-CONFIGURATION>
+                        <UDP-TP>
+                          <UDP-TP-PORT>
+                            <PORT-NUMBER>31001</PORT-NUMBER>
+                          </UDP-TP-PORT>
+                        </UDP-TP>
+                      </TP-CONFIGURATION>
+                    </AP-APPLICATION-ENDPOINT>
+                    <AP-APPLICATION-ENDPOINT>
+                      <SHORT-NAME>RPi5_HPC_RPi5_EthConnector_UDP_32000</SHORT-NAME>
+                      <TP-CONFIGURATION>
+                        <UDP-TP>
+                          <UDP-TP-PORT>
+                            <PORT-NUMBER>32000</PORT-NUMBER>
+                          </UDP-TP-PORT>
+                        </UDP-TP>
+                      </TP-CONFIGURATION>
+                    </AP-APPLICATION-ENDPOINT>
+                  </AP-APPLICATION-ENDPOINTS>
+                  <UNICAST-NETWORK-ENDPOINT-REFS>
+                    <UNICAST-NETWORK-ENDPOINT-REF DEST="NETWORK-ENDPOINT">/System/CommunicationCluster/Ethernet/EthernetCluster_0/PhysicalChannel/RPi5_HPC_RPi5_EthConnector_Endpoint</UNICAST-NETWORK-ENDPOINT-REF>
+                  </UNICAST-NETWORK-ENDPOINT-REFS>
+                </ETHERNET-COMMUNICATION-CONNECTOR>
+              </COMMUNICATION-CONNECTORS>
+              <COMMUNICATION-CONTROLLERS>
+                <ETHERNET-COMMUNICATION-CONTROLLER>
+                  <SHORT-NAME>RPi5_EthController</SHORT-NAME>
+                  <ETHERNET-COMMUNICATION-CONTROLLER-VARIANTS>
+                    <ETHERNET-COMMUNICATION-CONTROLLER-CONDITIONAL>
+                      <MAC-LAYER-TYPE>XMII</MAC-LAYER-TYPE>
+                    </ETHERNET-COMMUNICATION-CONTROLLER-CONDITIONAL>
+                  </ETHERNET-COMMUNICATION-CONTROLLER-VARIANTS>
+                </ETHERNET-COMMUNICATION-CONTROLLER>
+              </COMMUNICATION-CONTROLLERS>
+              <SERVICE-DISCOVERY-CONFIGS>
+                <SOMEIP-SERVICE-DISCOVERY>
+                  <MULTICAST-SD-IP-ADDRESS-REF DEST="NETWORK-ENDPOINT">/System/CommunicationCluster/Ethernet/EthernetCluster_0/PhysicalChannel/RPi5_HPC_RPi5_EthConnector_Multicast</MULTICAST-SD-IP-ADDRESS-REF>
+                  <SOMEIP-SERVICE-DISCOVERY-PORT>30490</SOMEIP-SERVICE-DISCOVERY-PORT>
+                </SOMEIP-SERVICE-DISCOVERY>
+              </SERVICE-DISCOVERY-CONFIGS>
+            </MACHINE-DESIGN>
+          </ELEMENTS>
+        </AR-PACKAGE>
+        <AR-PACKAGE>
+          <SHORT-NAME>CommunicationCluster</SHORT-NAME>
+          <AR-PACKAGES>
+            <AR-PACKAGE>
+              <SHORT-NAME>Ethernet</SHORT-NAME>
+              <ELEMENTS>
+                <ETHERNET-CLUSTER>
+                  <SHORT-NAME>EthernetCluster_0</SHORT-NAME>
+                  <ETHERNET-CLUSTER-VARIANTS>
+                    <ETHERNET-CLUSTER-CONDITIONAL>
+                      <PHYSICAL-CHANNELS>
+                        <ETHERNET-PHYSICAL-CHANNEL>
+                          <SHORT-NAME>PhysicalChannel</SHORT-NAME>
+                          <COMM-CONNECTORS>
+                            <COMMUNICATION-CONNECTOR-REF-CONDITIONAL>
+                              <COMMUNICATION-CONNECTOR-REF DEST="ETHERNET-COMMUNICATION-CONNECTOR">/System/MachineDesign/RPi5_HPC/RPi5_EthConnector</COMMUNICATION-CONNECTOR-REF>
+                            </COMMUNICATION-CONNECTOR-REF-CONDITIONAL>
+                          </COMM-CONNECTORS>
+                          <NETWORK-ENDPOINTS>
+                            <NETWORK-ENDPOINT>
+                              <SHORT-NAME>RPi5_HPC_RPi5_EthConnector_Endpoint</SHORT-NAME>
+                              <NETWORK-ENDPOINT-ADDRESSES>
+                                <IPV-4-CONFIGURATION>
+                                  <DEFAULT-GATEWAY>192.168.1.1</DEFAULT-GATEWAY>
+                                  <IP-ADDRESS-KEEP-BEHAVIOR>STORE-PERSISTENTLY</IP-ADDRESS-KEEP-BEHAVIOR>
+                                  <IPV-4-ADDRESS>192.168.1.50</IPV-4-ADDRESS>
+                                  <IPV-4-ADDRESS-SOURCE>FIXED</IPV-4-ADDRESS-SOURCE>
+                                  <NETWORK-MASK>255.255.255.0</NETWORK-MASK>
+                                </IPV-4-CONFIGURATION>
+                              </NETWORK-ENDPOINT-ADDRESSES>
+                            </NETWORK-ENDPOINT>
+                            <NETWORK-ENDPOINT>
+                              <SHORT-NAME>RPi5_HPC_RPi5_EthConnector_Multicast</SHORT-NAME>
+                              <NETWORK-ENDPOINT-ADDRESSES>
+                                <IPV-4-CONFIGURATION>
+                                  <ASSIGNMENT-PRIORITY>0</ASSIGNMENT-PRIORITY>
+                                  <IPV-4-ADDRESS>224.244.224.245</IPV-4-ADDRESS>
+                                  <IPV-4-ADDRESS-SOURCE>FIXED</IPV-4-ADDRESS-SOURCE>
+                                  <TTL>0</TTL>
+                                </IPV-4-CONFIGURATION>
+                              </NETWORK-ENDPOINT-ADDRESSES>
+                            </NETWORK-ENDPOINT>
+                          </NETWORK-ENDPOINTS>
+                          <SO-AD-CONFIG>
+                            <SOCKET-ADDRESSS>
+                              <SOCKET-ADDRESS>
+                                <SHORT-NAME>RPi5_HPC_RPi5_EthConnector_Multicast_Socket</SHORT-NAME>
+                                <APPLICATION-ENDPOINT>
+                                  <SHORT-NAME>ApplicationEndpoint</SHORT-NAME>
+                                  <NETWORK-ENDPOINT-REF DEST="NETWORK-ENDPOINT">/System/CommunicationCluster/Ethernet/EthernetCluster_0/PhysicalChannel/RPi5_HPC_RPi5_EthConnector_Multicast</NETWORK-ENDPOINT-REF>
+                                  <TP-CONFIGURATION>
+                                    <UDP-TP>
+                                      <UDP-TP-PORT>
+                                        <PORT-NUMBER>30490</PORT-NUMBER>
+                                      </UDP-TP-PORT>
+                                    </UDP-TP>
+                                  </TP-CONFIGURATION>
+                                </APPLICATION-ENDPOINT>
+                                <MULTICAST-CONNECTOR-REFS>
+                                  <MULTICAST-CONNECTOR-REF DEST="ETHERNET-COMMUNICATION-CONNECTOR">/System/MachineDesign/RPi5_HPC/RPi5_EthConnector</MULTICAST-CONNECTOR-REF>
+                                </MULTICAST-CONNECTOR-REFS>
+                              </SOCKET-ADDRESS>
+                            </SOCKET-ADDRESSS>
+                          </SO-AD-CONFIG>
+                        </ETHERNET-PHYSICAL-CHANNEL>
+                      </PHYSICAL-CHANNELS>
+                    </ETHERNET-CLUSTER-CONDITIONAL>
+                  </ETHERNET-CLUSTER-VARIANTS>
+                </ETHERNET-CLUSTER>
+              </ELEMENTS>
+            </AR-PACKAGE>
+          </AR-PACKAGES>
+        </AR-PACKAGE>
+        <AR-PACKAGE>
+          <SHORT-NAME>Service</SHORT-NAME>
+          <AR-PACKAGES>
+            <AR-PACKAGE>
+              <SHORT-NAME>Deployment</SHORT-NAME>
+              <AR-PACKAGES>
+                <AR-PACKAGE>
+                  <SHORT-NAME>SOMEIP</SHORT-NAME>
+                  <ELEMENTS>
+                    <SOMEIP-SERVICE-INTERFACE-DEPLOYMENT>
+                      <SHORT-NAME>VehicleStateServiceInterface</SHORT-NAME>
+                      <EVENT-DEPLOYMENTS>
+                        <SOMEIP-EVENT-DEPLOYMENT>
+                          <SHORT-NAME>VehicleStateEvent</SHORT-NAME>
+                          <EVENT-REF DEST="VARIABLE-DATA-PROTOTYPE">/PortInterface/Service/VehicleStateServiceInterface/VehicleStateEvent</EVENT-REF>
+                          <EVENT-ID>1</EVENT-ID>
+                          <TRANSPORT-PROTOCOL>UDP</TRANSPORT-PROTOCOL>
+                        </SOMEIP-EVENT-DEPLOYMENT>
+                        <SOMEIP-EVENT-DEPLOYMENT>
+                          <SHORT-NAME>TrajectoryEvent</SHORT-NAME>
+                          <EVENT-REF DEST="VARIABLE-DATA-PROTOTYPE">/PortInterface/Service/VehicleStateServiceInterface/TrajectoryEvent</EVENT-REF>
+                          <EVENT-ID>2</EVENT-ID>
+                          <TRANSPORT-PROTOCOL>UDP</TRANSPORT-PROTOCOL>
+                        </SOMEIP-EVENT-DEPLOYMENT>
+                      </EVENT-DEPLOYMENTS>
+                      <SERVICE-INTERFACE-REF DEST="SERVICE-INTERFACE">/PortInterface/Service/VehicleStateServiceInterface</SERVICE-INTERFACE-REF>
+                      <EVENT-GROUPS>
+                        <SOMEIP-EVENT-GROUP>
+                          <SHORT-NAME>EG_VehicleStateEvent</SHORT-NAME>
+                          <EVENT-GROUP-ID>1</EVENT-GROUP-ID>
+                          <EVENT-REFS>
+                            <EVENT-REF DEST="SOMEIP-EVENT-DEPLOYMENT">/System/Service/Deployment/SOMEIP/VehicleStateServiceInterface/VehicleStateEvent</EVENT-REF>
+                          </EVENT-REFS>
+                        </SOMEIP-EVENT-GROUP>
+                        <SOMEIP-EVENT-GROUP>
+                          <SHORT-NAME>EG_TrajectoryEvent</SHORT-NAME>
+                          <EVENT-GROUP-ID>2</EVENT-GROUP-ID>
+                          <EVENT-REFS>
+                            <EVENT-REF DEST="SOMEIP-EVENT-DEPLOYMENT">/System/Service/Deployment/SOMEIP/VehicleStateServiceInterface/TrajectoryEvent</EVENT-REF>
+                          </EVENT-REFS>
+                        </SOMEIP-EVENT-GROUP>
+                      </EVENT-GROUPS>
+                      <SERVICE-INTERFACE-ID>4096</SERVICE-INTERFACE-ID>
+                      <SERVICE-INTERFACE-VERSION>
+                        <MAJOR-VERSION>1</MAJOR-VERSION>
+                        <MINOR-VERSION>0</MINOR-VERSION>
+                      </SERVICE-INTERFACE-VERSION>
+                    </SOMEIP-SERVICE-INTERFACE-DEPLOYMENT>
+                    <SOMEIP-SERVICE-INTERFACE-DEPLOYMENT>
+                      <SHORT-NAME>VehicleControlServiceInterface</SHORT-NAME>
+                      <EVENT-DEPLOYMENTS>
+                        <SOMEIP-EVENT-DEPLOYMENT>
+                          <SHORT-NAME>ControlCommandEvent</SHORT-NAME>
+                          <EVENT-REF DEST="VARIABLE-DATA-PROTOTYPE">/PortInterface/Service/VehicleControlServiceInterface/ControlCommandEvent</EVENT-REF>
+                          <EVENT-ID>1</EVENT-ID>
+                          <TRANSPORT-PROTOCOL>UDP</TRANSPORT-PROTOCOL>
+                        </SOMEIP-EVENT-DEPLOYMENT>
+                      </EVENT-DEPLOYMENTS>
+                      <SERVICE-INTERFACE-REF DEST="SERVICE-INTERFACE">/PortInterface/Service/VehicleControlServiceInterface</SERVICE-INTERFACE-REF>
+                      <EVENT-GROUPS>
+                        <SOMEIP-EVENT-GROUP>
+                          <SHORT-NAME>EG_ControlCommandEvent</SHORT-NAME>
+                          <EVENT-GROUP-ID>1</EVENT-GROUP-ID>
+                          <EVENT-REFS>
+                            <EVENT-REF DEST="SOMEIP-EVENT-DEPLOYMENT">/System/Service/Deployment/SOMEIP/VehicleControlServiceInterface/ControlCommandEvent</EVENT-REF>
+                          </EVENT-REFS>
+                        </SOMEIP-EVENT-GROUP>
+                      </EVENT-GROUPS>
+                      <SERVICE-INTERFACE-ID>4097</SERVICE-INTERFACE-ID>
+                      <SERVICE-INTERFACE-VERSION>
+                        <MAJOR-VERSION>1</MAJOR-VERSION>
+                        <MINOR-VERSION>0</MINOR-VERSION>
+                      </SERVICE-INTERFACE-VERSION>
+                    </SOMEIP-SERVICE-INTERFACE-DEPLOYMENT>
+                    <SOMEIP-SERVICE-INTERFACE-DEPLOYMENT>
+                      <SHORT-NAME>PerceptionServiceInterface</SHORT-NAME>
+                      <EVENT-DEPLOYMENTS>
+                        <SOMEIP-EVENT-DEPLOYMENT>
+                          <SHORT-NAME>ObstaclesEvent</SHORT-NAME>
+                          <EVENT-REF DEST="VARIABLE-DATA-PROTOTYPE">/PortInterface/Service/PerceptionServiceInterface/ObstaclesEvent</EVENT-REF>
+                          <EVENT-ID>1</EVENT-ID>
+                          <TRANSPORT-PROTOCOL>UDP</TRANSPORT-PROTOCOL>
+                        </SOMEIP-EVENT-DEPLOYMENT>
+                        <SOMEIP-EVENT-DEPLOYMENT>
+                          <SHORT-NAME>CorridorEvent</SHORT-NAME>
+                          <EVENT-REF DEST="VARIABLE-DATA-PROTOTYPE">/PortInterface/Service/PerceptionServiceInterface/CorridorEvent</EVENT-REF>
+                          <EVENT-ID>2</EVENT-ID>
+                          <TRANSPORT-PROTOCOL>UDP</TRANSPORT-PROTOCOL>
+                        </SOMEIP-EVENT-DEPLOYMENT>
+                      </EVENT-DEPLOYMENTS>
+                      <SERVICE-INTERFACE-REF DEST="SERVICE-INTERFACE">/PortInterface/Service/PerceptionServiceInterface</SERVICE-INTERFACE-REF>
+                      <EVENT-GROUPS>
+                        <SOMEIP-EVENT-GROUP>
+                          <SHORT-NAME>EG_ObstaclesEvent</SHORT-NAME>
+                          <EVENT-GROUP-ID>1</EVENT-GROUP-ID>
+                          <EVENT-REFS>
+                            <EVENT-REF DEST="SOMEIP-EVENT-DEPLOYMENT">/System/Service/Deployment/SOMEIP/PerceptionServiceInterface/ObstaclesEvent</EVENT-REF>
+                          </EVENT-REFS>
+                        </SOMEIP-EVENT-GROUP>
+                        <SOMEIP-EVENT-GROUP>
+                          <SHORT-NAME>EG_CorridorEvent</SHORT-NAME>
+                          <EVENT-GROUP-ID>2</EVENT-GROUP-ID>
+                          <EVENT-REFS>
+                            <EVENT-REF DEST="SOMEIP-EVENT-DEPLOYMENT">/System/Service/Deployment/SOMEIP/PerceptionServiceInterface/CorridorEvent</EVENT-REF>
+                          </EVENT-REFS>
+                        </SOMEIP-EVENT-GROUP>
+                      </EVENT-GROUPS>
+                      <SERVICE-INTERFACE-ID>4098</SERVICE-INTERFACE-ID>
+                      <SERVICE-INTERFACE-VERSION>
+                        <MAJOR-VERSION>1</MAJOR-VERSION>
+                        <MINOR-VERSION>0</MINOR-VERSION>
+                      </SERVICE-INTERFACE-VERSION>
+                    </SOMEIP-SERVICE-INTERFACE-DEPLOYMENT>
+                  </ELEMENTS>
+                </AR-PACKAGE>
+              </AR-PACKAGES>
+            </AR-PACKAGE>
+            <AR-PACKAGE>
+              <SHORT-NAME>Instance</SHORT-NAME>
+              <AR-PACKAGES>
+                <AR-PACKAGE>
+                  <SHORT-NAME>SOMEIP</SHORT-NAME>
+                  <AR-PACKAGES>
+                    <AR-PACKAGE>
+                      <SHORT-NAME>Provider</SHORT-NAME>
+                      <ELEMENTS>
+                        <PROVIDED-SOMEIP-SERVICE-INSTANCE>
+                          <SHORT-NAME>VehicleControlService_ProviderInstance</SHORT-NAME>
+                          <SERVICE-INTERFACE-DEPLOYMENT-REF DEST="SOMEIP-SERVICE-INTERFACE-DEPLOYMENT">/System/Service/Deployment/SOMEIP/VehicleControlServiceInterface</SERVICE-INTERFACE-DEPLOYMENT-REF>
+                          <PROVIDED-EVENT-GROUPS>
+                            <SOMEIP-PROVIDED-EVENT-GROUP>
+                              <SHORT-NAME>EG_ControlCommandEvent</SHORT-NAME>
+                              <EVENT-GROUP-REF DEST="SOMEIP-EVENT-GROUP">/System/Service/Deployment/SOMEIP/VehicleControlServiceInterface/EG_ControlCommandEvent</EVENT-GROUP-REF>
+                              <MULTICAST-THRESHOLD>0</MULTICAST-THRESHOLD>
+                            </SOMEIP-PROVIDED-EVENT-GROUP>
+                          </PROVIDED-EVENT-GROUPS>
+                          <SD-SERVER-CONFIG-REF DEST="SOMEIP-SD-SERVER-SERVICE-INSTANCE-CONFIG">/System/Service/Instance/SOMEIP/SdServerConfig/SdServerConfig_VehicleControlService_ProviderInstance</SD-SERVER-CONFIG-REF>
+                          <SERVICE-INSTANCE-ID>1</SERVICE-INSTANCE-ID>
+                        </PROVIDED-SOMEIP-SERVICE-INSTANCE>
+                      </ELEMENTS>
+                    </AR-PACKAGE>
+                    <AR-PACKAGE>
+                      <SHORT-NAME>Consumer</SHORT-NAME>
+                      <ELEMENTS>
+                        <REQUIRED-SOMEIP-SERVICE-INSTANCE>
+                          <SHORT-NAME>VehicleStateService_ConsumerInstance</SHORT-NAME>
+                          <SERVICE-INTERFACE-DEPLOYMENT-REF DEST="SOMEIP-SERVICE-INTERFACE-DEPLOYMENT">/System/Service/Deployment/SOMEIP/VehicleStateServiceInterface</SERVICE-INTERFACE-DEPLOYMENT-REF>
+                          <REQUIRED-EVENT-GROUPS>
+                            <SOMEIP-REQUIRED-EVENT-GROUP>
+                              <SHORT-NAME>EG_VehicleStateEvent</SHORT-NAME>
+                              <EVENT-GROUP-REF DEST="SOMEIP-EVENT-GROUP">/System/Service/Deployment/SOMEIP/VehicleStateServiceInterface/EG_VehicleStateEvent</EVENT-GROUP-REF>
+                              <SD-CLIENT-EVENT-GROUP-TIMING-CONFIG-REF DEST="SOMEIP-SD-CLIENT-EVENT-GROUP-TIMING-CONFIG">/System/Service/Instance/SOMEIP/EventgroupTimingConfig/Client/SdEventgroupConfig_VehicleStateService_ConsumerInstance_EG_VehicleStateEvent</SD-CLIENT-EVENT-GROUP-TIMING-CONFIG-REF>
+                            </SOMEIP-REQUIRED-EVENT-GROUP>
+                            <SOMEIP-REQUIRED-EVENT-GROUP>
+                              <SHORT-NAME>EG_TrajectoryEvent</SHORT-NAME>
+                              <EVENT-GROUP-REF DEST="SOMEIP-EVENT-GROUP">/System/Service/Deployment/SOMEIP/VehicleStateServiceInterface/EG_TrajectoryEvent</EVENT-GROUP-REF>
+                              <SD-CLIENT-EVENT-GROUP-TIMING-CONFIG-REF DEST="SOMEIP-SD-CLIENT-EVENT-GROUP-TIMING-CONFIG">/System/Service/Instance/SOMEIP/EventgroupTimingConfig/Client/SdEventgroupConfig_VehicleStateService_ConsumerInstance_EG_TrajectoryEvent</SD-CLIENT-EVENT-GROUP-TIMING-CONFIG-REF>
+                            </SOMEIP-REQUIRED-EVENT-GROUP>
+                          </REQUIRED-EVENT-GROUPS>
+                          <REQUIRED-MINOR-VERSION>ANY</REQUIRED-MINOR-VERSION>
+                          <REQUIRED-SERVICE-INSTANCE-ID>1</REQUIRED-SERVICE-INSTANCE-ID>
+                          <SD-CLIENT-CONFIG-REF DEST="SOMEIP-SD-CLIENT-SERVICE-INSTANCE-CONFIG">/System/Service/Instance/SOMEIP/SdClientConfig/SdClientConfig_VehicleStateService_ConsumerInstance</SD-CLIENT-CONFIG-REF>
+                          <VERSION-DRIVEN-FIND-BEHAVIOR>EXACT-OR-ANY-MINOR-VERSION</VERSION-DRIVEN-FIND-BEHAVIOR>
+                        </REQUIRED-SOMEIP-SERVICE-INSTANCE>
+                        <REQUIRED-SOMEIP-SERVICE-INSTANCE>
+                          <SHORT-NAME>PerceptionService_ConsumerInstance</SHORT-NAME>
+                          <SERVICE-INTERFACE-DEPLOYMENT-REF DEST="SOMEIP-SERVICE-INTERFACE-DEPLOYMENT">/System/Service/Deployment/SOMEIP/PerceptionServiceInterface</SERVICE-INTERFACE-DEPLOYMENT-REF>
+                          <REQUIRED-EVENT-GROUPS>
+                            <SOMEIP-REQUIRED-EVENT-GROUP>
+                              <SHORT-NAME>EG_ObstaclesEvent</SHORT-NAME>
+                              <EVENT-GROUP-REF DEST="SOMEIP-EVENT-GROUP">/System/Service/Deployment/SOMEIP/PerceptionServiceInterface/EG_ObstaclesEvent</EVENT-GROUP-REF>
+                              <SD-CLIENT-EVENT-GROUP-TIMING-CONFIG-REF DEST="SOMEIP-SD-CLIENT-EVENT-GROUP-TIMING-CONFIG">/System/Service/Instance/SOMEIP/EventgroupTimingConfig/Client/SdEventgroupConfig_PerceptionService_ConsumerInstance_EG_ObstaclesEvent</SD-CLIENT-EVENT-GROUP-TIMING-CONFIG-REF>
+                            </SOMEIP-REQUIRED-EVENT-GROUP>
+                            <SOMEIP-REQUIRED-EVENT-GROUP>
+                              <SHORT-NAME>EG_CorridorEvent</SHORT-NAME>
+                              <EVENT-GROUP-REF DEST="SOMEIP-EVENT-GROUP">/System/Service/Deployment/SOMEIP/PerceptionServiceInterface/EG_CorridorEvent</EVENT-GROUP-REF>
+                              <SD-CLIENT-EVENT-GROUP-TIMING-CONFIG-REF DEST="SOMEIP-SD-CLIENT-EVENT-GROUP-TIMING-CONFIG">/System/Service/Instance/SOMEIP/EventgroupTimingConfig/Client/SdEventgroupConfig_PerceptionService_ConsumerInstance_EG_CorridorEvent</SD-CLIENT-EVENT-GROUP-TIMING-CONFIG-REF>
+                            </SOMEIP-REQUIRED-EVENT-GROUP>
+                          </REQUIRED-EVENT-GROUPS>
+                          <REQUIRED-MINOR-VERSION>ANY</REQUIRED-MINOR-VERSION>
+                          <REQUIRED-SERVICE-INSTANCE-ID>1</REQUIRED-SERVICE-INSTANCE-ID>
+                          <SD-CLIENT-CONFIG-REF DEST="SOMEIP-SD-CLIENT-SERVICE-INSTANCE-CONFIG">/System/Service/Instance/SOMEIP/SdClientConfig/SdClientConfig_PerceptionService_ConsumerInstance</SD-CLIENT-CONFIG-REF>
+                          <VERSION-DRIVEN-FIND-BEHAVIOR>EXACT-OR-ANY-MINOR-VERSION</VERSION-DRIVEN-FIND-BEHAVIOR>
+                        </REQUIRED-SOMEIP-SERVICE-INSTANCE>
+                      </ELEMENTS>
+                    </AR-PACKAGE>
+                    <AR-PACKAGE>
+                      <SHORT-NAME>SdServerConfig</SHORT-NAME>
+                      <ELEMENTS>
+                        <SOMEIP-SD-SERVER-SERVICE-INSTANCE-CONFIG>
+                          <SHORT-NAME>SdServerConfig_VehicleControlService_ProviderInstance</SHORT-NAME>
+                          <INITIAL-OFFER-BEHAVIOR>
+                            <INITIAL-DELAY-MAX-VALUE>0.1</INITIAL-DELAY-MAX-VALUE>
+                            <INITIAL-DELAY-MIN-VALUE>0.01</INITIAL-DELAY-MIN-VALUE>
+                            <INITIAL-REPETITIONS-BASE-DELAY>0.2</INITIAL-REPETITIONS-BASE-DELAY>
+                            <INITIAL-REPETITIONS-MAX>3</INITIAL-REPETITIONS-MAX>
+                          </INITIAL-OFFER-BEHAVIOR>
+                          <OFFER-CYCLIC-DELAY>0.5</OFFER-CYCLIC-DELAY>
+                          <REQUEST-RESPONSE-DELAY>
+                            <MAX-VALUE>0</MAX-VALUE>
+                            <MIN-VALUE>0</MIN-VALUE>
+                          </REQUEST-RESPONSE-DELAY>
+                          <SERVICE-OFFER-TIME-TO-LIVE>16777215</SERVICE-OFFER-TIME-TO-LIVE>
+                        </SOMEIP-SD-SERVER-SERVICE-INSTANCE-CONFIG>
+                      </ELEMENTS>
+                    </AR-PACKAGE>
+                    <AR-PACKAGE>
+                      <SHORT-NAME>SdClientConfig</SHORT-NAME>
+                      <ELEMENTS>
+                        <SOMEIP-SD-CLIENT-SERVICE-INSTANCE-CONFIG>
+                          <SHORT-NAME>SdClientConfig_VehicleStateService_ConsumerInstance</SHORT-NAME>
+                          <INITIAL-FIND-BEHAVIOR>
+                            <INITIAL-DELAY-MAX-VALUE>0.1</INITIAL-DELAY-MAX-VALUE>
+                            <INITIAL-DELAY-MIN-VALUE>0.01</INITIAL-DELAY-MIN-VALUE>
+                            <INITIAL-REPETITIONS-BASE-DELAY>0.2</INITIAL-REPETITIONS-BASE-DELAY>
+                            <INITIAL-REPETITIONS-MAX>3</INITIAL-REPETITIONS-MAX>
+                          </INITIAL-FIND-BEHAVIOR>
+                          <SERVICE-FIND-TIME-TO-LIVE>16777215</SERVICE-FIND-TIME-TO-LIVE>
+                        </SOMEIP-SD-CLIENT-SERVICE-INSTANCE-CONFIG>
+                        <SOMEIP-SD-CLIENT-SERVICE-INSTANCE-CONFIG>
+                          <SHORT-NAME>SdClientConfig_PerceptionService_ConsumerInstance</SHORT-NAME>
+                          <INITIAL-FIND-BEHAVIOR>
+                            <INITIAL-DELAY-MAX-VALUE>0.1</INITIAL-DELAY-MAX-VALUE>
+                            <INITIAL-DELAY-MIN-VALUE>0.01</INITIAL-DELAY-MIN-VALUE>
+                            <INITIAL-REPETITIONS-BASE-DELAY>0.2</INITIAL-REPETITIONS-BASE-DELAY>
+                            <INITIAL-REPETITIONS-MAX>3</INITIAL-REPETITIONS-MAX>
+                          </INITIAL-FIND-BEHAVIOR>
+                          <SERVICE-FIND-TIME-TO-LIVE>16777215</SERVICE-FIND-TIME-TO-LIVE>
+                        </SOMEIP-SD-CLIENT-SERVICE-INSTANCE-CONFIG>
+                      </ELEMENTS>
+                    </AR-PACKAGE>
+                    <AR-PACKAGE>
+                      <SHORT-NAME>EventgroupTimingConfig</SHORT-NAME>
+                      <AR-PACKAGES>
+                        <AR-PACKAGE>
+                          <SHORT-NAME>Client</SHORT-NAME>
+                          <ELEMENTS>
+                            <SOMEIP-SD-CLIENT-EVENT-GROUP-TIMING-CONFIG>
+                              <SHORT-NAME>SdEventgroupConfig_VehicleStateService_ConsumerInstance_EG_VehicleStateEvent</SHORT-NAME>
+                              <REQUEST-RESPONSE-DELAY>
+                                <MAX-VALUE>0</MAX-VALUE>
+                                <MIN-VALUE>0</MIN-VALUE>
+                              </REQUEST-RESPONSE-DELAY>
+                              <SUBSCRIBE-EVENTGROUP-RETRY-DELAY>0.5</SUBSCRIBE-EVENTGROUP-RETRY-DELAY>
+                              <SUBSCRIBE-EVENTGROUP-RETRY-MAX>3</SUBSCRIBE-EVENTGROUP-RETRY-MAX>
+                              <TIME-TO-LIVE>16777215</TIME-TO-LIVE>
+                            </SOMEIP-SD-CLIENT-EVENT-GROUP-TIMING-CONFIG>
+                            <SOMEIP-SD-CLIENT-EVENT-GROUP-TIMING-CONFIG>
+                              <SHORT-NAME>SdEventgroupConfig_VehicleStateService_ConsumerInstance_EG_TrajectoryEvent</SHORT-NAME>
+                              <REQUEST-RESPONSE-DELAY>
+                                <MAX-VALUE>0</MAX-VALUE>
+                                <MIN-VALUE>0</MIN-VALUE>
+                              </REQUEST-RESPONSE-DELAY>
+                              <SUBSCRIBE-EVENTGROUP-RETRY-DELAY>0.5</SUBSCRIBE-EVENTGROUP-RETRY-DELAY>
+                              <SUBSCRIBE-EVENTGROUP-RETRY-MAX>3</SUBSCRIBE-EVENTGROUP-RETRY-MAX>
+                              <TIME-TO-LIVE>16777215</TIME-TO-LIVE>
+                            </SOMEIP-SD-CLIENT-EVENT-GROUP-TIMING-CONFIG>
+                            <SOMEIP-SD-CLIENT-EVENT-GROUP-TIMING-CONFIG>
+                              <SHORT-NAME>SdEventgroupConfig_PerceptionService_ConsumerInstance_EG_ObstaclesEvent</SHORT-NAME>
+                              <REQUEST-RESPONSE-DELAY>
+                                <MAX-VALUE>0</MAX-VALUE>
+                                <MIN-VALUE>0</MIN-VALUE>
+                              </REQUEST-RESPONSE-DELAY>
+                              <SUBSCRIBE-EVENTGROUP-RETRY-DELAY>0.5</SUBSCRIBE-EVENTGROUP-RETRY-DELAY>
+                              <SUBSCRIBE-EVENTGROUP-RETRY-MAX>3</SUBSCRIBE-EVENTGROUP-RETRY-MAX>
+                              <TIME-TO-LIVE>16777215</TIME-TO-LIVE>
+                            </SOMEIP-SD-CLIENT-EVENT-GROUP-TIMING-CONFIG>
+                            <SOMEIP-SD-CLIENT-EVENT-GROUP-TIMING-CONFIG>
+                              <SHORT-NAME>SdEventgroupConfig_PerceptionService_ConsumerInstance_EG_CorridorEvent</SHORT-NAME>
+                              <REQUEST-RESPONSE-DELAY>
+                                <MAX-VALUE>0</MAX-VALUE>
+                                <MIN-VALUE>0</MIN-VALUE>
+                              </REQUEST-RESPONSE-DELAY>
+                              <SUBSCRIBE-EVENTGROUP-RETRY-DELAY>0.5</SUBSCRIBE-EVENTGROUP-RETRY-DELAY>
+                              <SUBSCRIBE-EVENTGROUP-RETRY-MAX>3</SUBSCRIBE-EVENTGROUP-RETRY-MAX>
+                              <TIME-TO-LIVE>16777215</TIME-TO-LIVE>
+                            </SOMEIP-SD-CLIENT-EVENT-GROUP-TIMING-CONFIG>
+                          </ELEMENTS>
+                        </AR-PACKAGE>
+                      </AR-PACKAGES>
+                    </AR-PACKAGE>
+                  </AR-PACKAGES>
+                </AR-PACKAGE>
+              </AR-PACKAGES>
+            </AR-PACKAGE>
+            <AR-PACKAGE>
+              <SHORT-NAME>Endpoint</SHORT-NAME>
+              <AR-PACKAGES>
+                <AR-PACKAGE>
+                  <SHORT-NAME>SOMEIP</SHORT-NAME>
+                  <ELEMENTS>
+                    <SOMEIP-SERVICE-INSTANCE-TO-MACHINE-MAPPING>
+                      <SHORT-NAME>RPi5_HPC_ProviderMapping_VehicleControlService_ProviderInstance</SHORT-NAME>
+                      <COMMUNICATION-CONNECTOR-REF DEST="ETHERNET-COMMUNICATION-CONNECTOR">/System/MachineDesign/RPi5_HPC/RPi5_EthConnector</COMMUNICATION-CONNECTOR-REF>
+                      <SERVICE-INSTANCE-REFS>
+                        <SERVICE-INSTANCE-REF DEST="PROVIDED-SOMEIP-SERVICE-INSTANCE">/System/Service/Instance/SOMEIP/Provider/VehicleControlService_ProviderInstance</SERVICE-INSTANCE-REF>
+                      </SERVICE-INSTANCE-REFS>
+                      <UDP-PORT-REF DEST="AP-APPLICATION-ENDPOINT">/System/MachineDesign/RPi5_HPC/RPi5_EthConnector/RPi5_HPC_RPi5_EthConnector_UDP_32000</UDP-PORT-REF>
+                    </SOMEIP-SERVICE-INSTANCE-TO-MACHINE-MAPPING>
+                    <SOMEIP-SERVICE-INSTANCE-TO-MACHINE-MAPPING>
+                      <SHORT-NAME>RPi5_HPC_ConsumerMapping_VehicleStateService_ConsumerInstance</SHORT-NAME>
+                      <COMMUNICATION-CONNECTOR-REF DEST="ETHERNET-COMMUNICATION-CONNECTOR">/System/MachineDesign/RPi5_HPC/RPi5_EthConnector</COMMUNICATION-CONNECTOR-REF>
+                      <SERVICE-INSTANCE-REFS>
+                        <SERVICE-INSTANCE-REF DEST="REQUIRED-SOMEIP-SERVICE-INSTANCE">/System/Service/Instance/SOMEIP/Consumer/VehicleStateService_ConsumerInstance</SERVICE-INSTANCE-REF>
+                      </SERVICE-INSTANCE-REFS>
+                      <UDP-PORT-REF DEST="AP-APPLICATION-ENDPOINT">/System/MachineDesign/RPi5_HPC/RPi5_EthConnector/RPi5_HPC_RPi5_EthConnector_UDP_31000</UDP-PORT-REF>
+                    </SOMEIP-SERVICE-INSTANCE-TO-MACHINE-MAPPING>
+                    <SOMEIP-SERVICE-INSTANCE-TO-MACHINE-MAPPING>
+                      <SHORT-NAME>RPi5_HPC_ConsumerMapping_PerceptionService_ConsumerInstance</SHORT-NAME>
+                      <COMMUNICATION-CONNECTOR-REF DEST="ETHERNET-COMMUNICATION-CONNECTOR">/System/MachineDesign/RPi5_HPC/RPi5_EthConnector</COMMUNICATION-CONNECTOR-REF>
+                      <SERVICE-INSTANCE-REFS>
+                        <SERVICE-INSTANCE-REF DEST="REQUIRED-SOMEIP-SERVICE-INSTANCE">/System/Service/Instance/SOMEIP/Consumer/PerceptionService_ConsumerInstance</SERVICE-INSTANCE-REF>
+                      </SERVICE-INSTANCE-REFS>
+                      <UDP-PORT-REF DEST="AP-APPLICATION-ENDPOINT">/System/MachineDesign/RPi5_HPC/RPi5_EthConnector/RPi5_HPC_RPi5_EthConnector_UDP_31001</UDP-PORT-REF>
+                    </SOMEIP-SERVICE-INSTANCE-TO-MACHINE-MAPPING>
+                  </ELEMENTS>
+                </AR-PACKAGE>
+              </AR-PACKAGES>
+            </AR-PACKAGE>
+          </AR-PACKAGES>
+        </AR-PACKAGE>
+      </AR-PACKAGES>
+    </AR-PACKAGE>
+  </AR-PACKAGES>
+</AUTOSAR>

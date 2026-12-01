@@ -1,0 +1,1800 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<AUTOSAR xmlns="http://autosar.org/schema/r4.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://autosar.org/schema/r4.0 AUTOSAR_00054.xsd">
+  <AR-PACKAGES>
+    <AR-PACKAGE>
+      <SHORT-NAME>PortInterface</SHORT-NAME>
+      <AR-PACKAGES>
+        <AR-PACKAGE>
+          <SHORT-NAME>Service</SHORT-NAME>
+          <ELEMENTS>
+            <SERVICE-INTERFACE>
+              <SHORT-NAME>UpdateRequest</SHORT-NAME>
+              <DESC>
+                <L-2 L="EN">To be used by Update And Configuration Management to request State Management to perform steps for updating SoftwareClusters. The UpdateRequest interface is intended to be used by UCM to interact with StateManagement to perform updates, installation and removal of SoftwareClusters.</L-2>
+              </DESC>
+              <NAMESPACES>
+                <SYMBOL-PROPS>
+                  <SHORT-NAME>ara</SHORT-NAME>
+                  <SYMBOL>ara</SYMBOL>
+                </SYMBOL-PROPS>
+                <SYMBOL-PROPS>
+                  <SHORT-NAME>sm</SHORT-NAME>
+                  <SYMBOL>sm</SYMBOL>
+                </SYMBOL-PROPS>
+              </NAMESPACES>
+              <MAJOR-VERSION>1</MAJOR-VERSION>
+              <MINOR-VERSION>0</MINOR-VERSION>
+              <FIELDS>
+                <FIELD>
+                  <SHORT-NAME>ResetMachineNotifier</SHORT-NAME>
+                  <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/UpdateStatusType</TYPE-TREF>
+                  <HAS-GETTER>true</HAS-GETTER>
+                  <HAS-NOTIFIER>true</HAS-NOTIFIER>
+                  <HAS-SETTER>false</HAS-SETTER>
+                </FIELD>
+              </FIELDS>
+              <METHODS>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>ResetMachine</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">To be set by State Management to inform UCM about changes during and after processing the method ResetMachine().</L-2>
+                  </DESC>
+                  <FIRE-AND-FORGET>true</FIRE-AND-FORGET>
+                </CLIENT-SERVER-OPERATION>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>StopUpdateSession</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">Has to be called by Update And Configuration Management once the update is finished to let State Management know that the update is done and the Machine is in a stable state. Request will be rejected when RequestUpdateSession was not called successfully before.</L-2>
+                  </DESC>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                  <POSSIBLE-AP-ERROR-REFS>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/SmErrorDomain/Error/kOperationRejected</POSSIBLE-AP-ERROR-REF>
+                  </POSSIBLE-AP-ERROR-REFS>
+                </CLIENT-SERVER-OPERATION>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>RequestUpdateSession</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">Has to be called by Update And Configuration Management once it has to start interaction with State Management. State Management might decline this request when machine is not in a state to be updated.</L-2>
+                  </DESC>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                  <POSSIBLE-AP-ERROR-REFS>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/SmErrorDomain/Error/kOperationRejected</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/SmErrorDomain/Error/kNotAllowedMultipleUpdateSessions</POSSIBLE-AP-ERROR-REF>
+                  </POSSIBLE-AP-ERROR-REFS>
+                </CLIENT-SERVER-OPERATION>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>PrepareUpdate</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">Has to be called by Update And Configuration Management after State Management allowed to update. State Management will decline this request when RequestUpdateSession was not called before successfully.</L-2>
+                  </DESC>
+                  <ARGUMENTS>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>functionGroupList</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">The list of FunctionGroups within the SoftwareCluster to be prepared to be updated.</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/FunctionGroupListType</TYPE-TREF>
+                      <DIRECTION>IN</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                  </ARGUMENTS>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                  <POSSIBLE-AP-ERROR-REFS>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/SmErrorDomain/Error/kOperationRejected</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/SmErrorDomain/Error/kOperationFailed</POSSIBLE-AP-ERROR-REF>
+                  </POSSIBLE-AP-ERROR-REFS>
+                </CLIENT-SERVER-OPERATION>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>VerifyUpdate</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">Has to be called by Update And Configuration Management after State Management allowed to update and the update preparation has been done. State Management will decline this request when PrepareUpdate was not called before successfully.</L-2>
+                  </DESC>
+                  <ARGUMENTS>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>functionGroupList</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">The list of FunctionGroups within the SoftwareCluster to be verified.</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/FunctionGroupListType</TYPE-TREF>
+                      <DIRECTION>IN</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                  </ARGUMENTS>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                  <POSSIBLE-AP-ERROR-REFS>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/SmErrorDomain/Error/kOperationRejected</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/SmErrorDomain/Error/kOperationFailed</POSSIBLE-AP-ERROR-REF>
+                  </POSSIBLE-AP-ERROR-REFS>
+                </CLIENT-SERVER-OPERATION>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>PrepareRollback</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">Has to be called by Update And Configuration Management after State Management allowed to update.</L-2>
+                  </DESC>
+                  <ARGUMENTS>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>functionGroupList</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">The list of FunctionGroups within the SoftwareCluster to be prepared to roll back.</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/FunctionGroupListType</TYPE-TREF>
+                      <DIRECTION>IN</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                  </ARGUMENTS>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                  <POSSIBLE-AP-ERROR-REFS>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/SmErrorDomain/Error/kOperationRejected</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/SmErrorDomain/Error/kOperationFailed</POSSIBLE-AP-ERROR-REF>
+                  </POSSIBLE-AP-ERROR-REFS>
+                </CLIENT-SERVER-OPERATION>
+              </METHODS>
+            </SERVICE-INTERFACE>
+            <SERVICE-INTERFACE>
+              <SHORT-NAME>UpdateAllowedService</SHORT-NAME>
+              <DESC>
+                <L-2 L="EN">To be used by SMControlApplications to allow or deny update session.</L-2>
+              </DESC>
+              <NAMESPACES>
+                <SYMBOL-PROPS>
+                  <SHORT-NAME>ara</SHORT-NAME>
+                  <SYMBOL>ara</SYMBOL>
+                </SYMBOL-PROPS>
+                <SYMBOL-PROPS>
+                  <SHORT-NAME>sm</SHORT-NAME>
+                  <SYMBOL>sm</SYMBOL>
+                </SYMBOL-PROPS>
+              </NAMESPACES>
+              <MAJOR-VERSION>1</MAJOR-VERSION>
+              <MINOR-VERSION>0</MINOR-VERSION>
+              <FIELDS>
+                <FIELD>
+                  <SHORT-NAME>UpdateAllowed</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">To be set by SMControlApplication to signal if update is allowed or not.</L-2>
+                  </DESC>
+                  <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/UpdateAllowedType</TYPE-TREF>
+                  <HAS-GETTER>true</HAS-GETTER>
+                  <HAS-NOTIFIER>true</HAS-NOTIFIER>
+                  <HAS-SETTER>true</HAS-SETTER>
+                </FIELD>
+              </FIELDS>
+            </SERVICE-INTERFACE>
+            <SERVICE-INTERFACE>
+              <SHORT-NAME>PackageManagement</SHORT-NAME>
+              <DESC>
+                <L-2 L="EN">Provide services like receiving, processing and activating Software Packages. Providing history, update status and Software Package and Software Cluster information.</L-2>
+              </DESC>
+              <NAMESPACES>
+                <SYMBOL-PROPS>
+                  <SHORT-NAME>ara</SHORT-NAME>
+                  <SYMBOL>ara</SYMBOL>
+                </SYMBOL-PROPS>
+                <SYMBOL-PROPS>
+                  <SHORT-NAME>ucm</SHORT-NAME>
+                  <SYMBOL>ucm</SYMBOL>
+                </SYMBOL-PROPS>
+              </NAMESPACES>
+              <MAJOR-VERSION>1</MAJOR-VERSION>
+              <MINOR-VERSION>0</MINOR-VERSION>
+              <FIELDS>
+                <FIELD>
+                  <SHORT-NAME>CurrentStatus</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">The current status of UCM.</L-2>
+                  </DESC>
+                  <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/CurrentStatusType</TYPE-TREF>
+                  <HAS-GETTER>true</HAS-GETTER>
+                  <HAS-NOTIFIER>true</HAS-NOTIFIER>
+                  <HAS-SETTER>false</HAS-SETTER>
+                </FIELD>
+              </FIELDS>
+              <METHODS>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>GetId</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">Get the UCM Instance Identifier.</L-2>
+                  </DESC>
+                  <ARGUMENTS>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>id</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">UCM Module Instantiation Identifier.</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/UCMIdentifierType</TYPE-TREF>
+                      <DIRECTION>OUT</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                  </ARGUMENTS>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                </CLIENT-SERVER-OPERATION>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>RegisterSoftwarePackage</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">registers a package that could already be in Machine’s file system or to be downloaded.</L-2>
+                  </DESC>
+                  <ARGUMENTS>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>uri</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">uri pointing to software package.</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/UCMStringType</TYPE-TREF>
+                      <DIRECTION>IN</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>transferId</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">transfer identifier.</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/TransferIdType</TYPE-TREF>
+                      <DIRECTION>OUT</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                  </ARGUMENTS>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                  <POSSIBLE-AP-ERROR-REFS>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kInvalidUri</POSSIBLE-AP-ERROR-REF>
+                  </POSSIBLE-AP-ERROR-REFS>
+                </CLIENT-SERVER-OPERATION>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>TransferStart</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">Start the transfer of a Software Package after having received a Vehicle Package. The size of the Software Package to be transferred to UCM must be provided. UCM will generate a Transfer ID for subsequent calls to TransferData, TransferExit, ProcessSwPackage, DeleteTransfer.</L-2>
+                  </DESC>
+                  <ARGUMENTS>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>size</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">Size (in bytes) of the Software Package to be transferred.</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/uint64_t</TYPE-TREF>
+                      <DIRECTION>IN</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>id</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">Return TransferId.</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/TransferIdType</TYPE-TREF>
+                      <DIRECTION>OUT</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>blockSize</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">Size of the blocks to be received with TransferData method.</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/uint32_t</TYPE-TREF>
+                      <DIRECTION>OUT</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                  </ARGUMENTS>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                  <POSSIBLE-AP-ERROR-REFS>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kMemoryInsufficient</POSSIBLE-AP-ERROR-REF>
+                  </POSSIBLE-AP-ERROR-REFS>
+                </CLIENT-SERVER-OPERATION>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>TransferData</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">Block-wise transfer of a Software Package to UCM.</L-2>
+                  </DESC>
+                  <ARGUMENTS>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>id</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">Transfer ID.</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/TransferIdType</TYPE-TREF>
+                      <DIRECTION>IN</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>data</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">Data block of the Software Package.</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/ByteVectorType</TYPE-TREF>
+                      <DIRECTION>IN</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>blockCounter</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">Block counter value of the current block.</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/uint64_t</TYPE-TREF>
+                      <DIRECTION>IN</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                  </ARGUMENTS>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                  <POSSIBLE-AP-ERROR-REFS>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kOperationNotPermitted</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kTransferIdInvalid</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kBlockIncorrect</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kBlockSizeIncorrect</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kSizeIncorrect</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kMemoryInsufficient</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kTransferFailed</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kBlockInconsistent</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kPackageFormatUnsupported</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kAuthenticationFailed</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kPackageManifestInvalid</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kPackageVersionIncompatible</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kPackageInconsistent</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kSwclRemovalDenied</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kOldVersion</POSSIBLE-AP-ERROR-REF>
+                  </POSSIBLE-AP-ERROR-REFS>
+                </CLIENT-SERVER-OPERATION>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>TransferExit</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">Finish the transfer of a Software Package to UCM.</L-2>
+                  </DESC>
+                  <ARGUMENTS>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>id</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">Transfer ID of the currently running request.</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/TransferIdType</TYPE-TREF>
+                      <DIRECTION>IN</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                  </ARGUMENTS>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                  <POSSIBLE-AP-ERROR-REFS>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kOperationNotPermitted</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kTransferIdInvalid</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kDataInsufficient</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kAuthenticationFailed</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kPackageFormatUnsupported</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kPackageInconsistent</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kPackageVersionIncompatible</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kPackageManifestInvalid</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kSwclRemovalDenied</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kOldVersion</POSSIBLE-AP-ERROR-REF>
+                  </POSSIBLE-AP-ERROR-REFS>
+                </CLIENT-SERVER-OPERATION>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>DeleteTransfer</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">Delete a transferred Software Package.</L-2>
+                  </DESC>
+                  <ARGUMENTS>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>id</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">Transfer ID of the currently running request.</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/TransferIdType</TYPE-TREF>
+                      <DIRECTION>IN</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                  </ARGUMENTS>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                  <POSSIBLE-AP-ERROR-REFS>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kTransferIdInvalid</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kOperationNotPermitted</POSSIBLE-AP-ERROR-REF>
+                  </POSSIBLE-AP-ERROR-REFS>
+                </CLIENT-SERVER-OPERATION>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>ProcessSwPackage</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">Process a previously transferred Software Package or a partly transferred Software Package from a stream.</L-2>
+                  </DESC>
+                  <ARGUMENTS>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>id</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">The Transfer ID of the Software Package which should be processed.</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/TransferIdType</TYPE-TREF>
+                      <DIRECTION>IN</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                  </ARGUMENTS>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                  <POSSIBLE-AP-ERROR-REFS>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kOperationNotPermitted</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kServiceBusy</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kTransferIdInvalid</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kAuthenticationFailed</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kPackageVersionIncompatible</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kPackageManifestInvalid</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kSoftwareClusterMissing</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kDeltaIncompatible</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kMemoryInsufficient</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kChecksumDescriptionInvalid</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kProcessedSoftwarePackageInconsistent</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kSwclRemovalDenied</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kOldVersion</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kProcessSwPackageCanceled</POSSIBLE-AP-ERROR-REF>
+                  </POSSIBLE-AP-ERROR-REFS>
+                </CLIENT-SERVER-OPERATION>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>RevertProcessedSwPackages</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">Revert the changes done by processing (ProcessSwPackage) of one or several software packages.</L-2>
+                  </DESC>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                  <POSSIBLE-AP-ERROR-REFS>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kOperationNotPermitted</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kNotAbleToRevertPackages</POSSIBLE-AP-ERROR-REF>
+                  </POSSIBLE-AP-ERROR-REFS>
+                </CLIENT-SERVER-OPERATION>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>Cancel</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">This method aborts an ongoing processing of a Software Package.</L-2>
+                  </DESC>
+                  <ARGUMENTS>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>id</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">The Transfer ID.</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/TransferIdType</TYPE-TREF>
+                      <DIRECTION>IN</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                  </ARGUMENTS>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                  <POSSIBLE-AP-ERROR-REFS>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kOperationNotPermitted</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kTransferIdInvalid</POSSIBLE-AP-ERROR-REF>
+                  </POSSIBLE-AP-ERROR-REFS>
+                </CLIENT-SERVER-OPERATION>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>Activate</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">This method activates the Software Clusters extracted from the processed Software Packages.</L-2>
+                  </DESC>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                  <POSSIBLE-AP-ERROR-REFS>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kOperationNotPermitted</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kDependencyMissing</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kPersistencyAllocationFailed</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kUpdateSessionRejected</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kPrepareUpdateFailed</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kVerificationFailed</POSSIBLE-AP-ERROR-REF>
+                  </POSSIBLE-AP-ERROR-REFS>
+                </CLIENT-SERVER-OPERATION>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>Rollback</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">Rollback the system to the state before the packages were processed.</L-2>
+                  </DESC>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                  <POSSIBLE-AP-ERROR-REFS>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kOperationNotPermitted</POSSIBLE-AP-ERROR-REF>
+                  </POSSIBLE-AP-ERROR-REFS>
+                </CLIENT-SERVER-OPERATION>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>Finish</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">This method finishes the processing for the current set of processed Software Packages. It does a cleanup of all data of the processing including the sources of the Software Packages.</L-2>
+                  </DESC>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                  <POSSIBLE-AP-ERROR-REFS>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kOperationNotPermitted</POSSIBLE-AP-ERROR-REF>
+                  </POSSIBLE-AP-ERROR-REFS>
+                </CLIENT-SERVER-OPERATION>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>GetHistory</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">Getter method to retrieve all actions that have been performed by UCM.</L-2>
+                  </DESC>
+                  <ARGUMENTS>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>timestampGE</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">Earliest timestamp (inclusive)</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/uint64_t</TYPE-TREF>
+                      <DIRECTION>IN</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>timestampLT</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">Latest timestamp (exclusive)</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/uint64_t</TYPE-TREF>
+                      <DIRECTION>IN</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>history</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">The history of all actions that have been performed by UCM.</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/HistoryVectorType</TYPE-TREF>
+                      <DIRECTION>OUT</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                  </ARGUMENTS>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                </CLIENT-SERVER-OPERATION>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>GetSwClusterChangeInfo</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">This method returns a list pending changes to the set of SoftwareClusters on the adaptive platform. The returned list includes all SoftwareClusters that are to be added, updated or removed. The list of changes is extended in the course of processing Software Packages.</L-2>
+                  </DESC>
+                  <ARGUMENTS>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>swinfo</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">List of SoftwareClusters that are in state kAdded,kUpdating or kRemoved.</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/SwClusterInfoVectorType</TYPE-TREF>
+                      <DIRECTION>OUT</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                  </ARGUMENTS>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                </CLIENT-SERVER-OPERATION>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>GetSwClusterInfo</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">This method returns a list with information of all SoftwareClusters that are in state kPresent.</L-2>
+                  </DESC>
+                  <ARGUMENTS>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>swInfo</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">List of installed SoftwareClusters that are in state kPresent.</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/SwClusterInfoVectorType</TYPE-TREF>
+                      <DIRECTION>OUT</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                  </ARGUMENTS>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                </CLIENT-SERVER-OPERATION>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>GetSwClusterManifestInfo</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">This method returns the general information of a Software Cluster that are in state kPresent.</L-2>
+                  </DESC>
+                  <ARGUMENTS>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>swClusterName</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">Name of the Software Cluster that is in state kPresent.</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/SwClusterNameType</TYPE-TREF>
+                      <DIRECTION>IN</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>swInfo</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">Manifest information of Software Cluster at state kPresent.</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/SwClusterManifestInfoType</TYPE-TREF>
+                      <DIRECTION>IN</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                  </ARGUMENTS>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                </CLIENT-SERVER-OPERATION>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>GetSwPackages</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">This method returns the Software Packages that available in UCM.</L-2>
+                  </DESC>
+                  <ARGUMENTS>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>packages</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">List of Software Packages.</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/SwPackageInfoVectorType</TYPE-TREF>
+                      <DIRECTION>OUT</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                  </ARGUMENTS>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                </CLIENT-SERVER-OPERATION>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>GetProgress</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">Get the progress information of the currently active state in the Package Management state machine.</L-2>
+                  </DESC>
+                  <ARGUMENTS>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>progressInformation</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">The progress information of the current active state in the Package Management state machine.</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/ProgressInformationType</TYPE-TREF>
+                      <DIRECTION>OUT</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                  </ARGUMENTS>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                </CLIENT-SERVER-OPERATION>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>Suspend</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">This method suspends ongoing time consuming actions or actions related to specific states.</L-2>
+                  </DESC>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                  <POSSIBLE-AP-ERROR-REFS>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kOperationNotPermitted</POSSIBLE-AP-ERROR-REF>
+                  </POSSIBLE-AP-ERROR-REFS>
+                </CLIENT-SERVER-OPERATION>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>Resume</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">This method resumes ongoing time consuming actions or actions related to specific states.</L-2>
+                  </DESC>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                  <POSSIBLE-AP-ERROR-REFS>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/UcmErrorDomain/Error/kOperationNotPermitted</POSSIBLE-AP-ERROR-REF>
+                  </POSSIBLE-AP-ERROR-REFS>
+                </CLIENT-SERVER-OPERATION>
+              </METHODS>
+            </SERVICE-INTERFACE>
+            <SERVICE-INTERFACE>
+              <SHORT-NAME>VehiclePackageManagement</SHORT-NAME>
+              <DESC>
+                <L-2 L="EN">Provide services like receiving and dispatching packages, provide history and status of update campaigns, generally used by OTA Client.</L-2>
+              </DESC>
+              <NAMESPACES>
+                <SYMBOL-PROPS>
+                  <SHORT-NAME>ara</SHORT-NAME>
+                  <SYMBOL>ara</SYMBOL>
+                </SYMBOL-PROPS>
+                <SYMBOL-PROPS>
+                  <SHORT-NAME>vucm</SHORT-NAME>
+                  <SYMBOL>vucm</SYMBOL>
+                </SYMBOL-PROPS>
+              </NAMESPACES>
+              <MAJOR-VERSION>1</MAJOR-VERSION>
+              <MINOR-VERSION>0</MINOR-VERSION>
+              <FIELDS>
+                <FIELD>
+                  <SHORT-NAME>TransferState</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">The current status of Campaign from an OTA Client perspective.</L-2>
+                  </DESC>
+                  <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/VUCMTransferStateType</TYPE-TREF>
+                  <HAS-GETTER>true</HAS-GETTER>
+                  <HAS-NOTIFIER>true</HAS-NOTIFIER>
+                  <HAS-SETTER>false</HAS-SETTER>
+                </FIELD>
+                <FIELD>
+                  <SHORT-NAME>CampaignState</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">The current status of Campaign.</L-2>
+                  </DESC>
+                  <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/CampaignStateProgressInfoType</TYPE-TREF>
+                  <HAS-GETTER>true</HAS-GETTER>
+                  <HAS-NOTIFIER>true</HAS-NOTIFIER>
+                  <HAS-SETTER>false</HAS-SETTER>
+                </FIELD>
+                <FIELD>
+                  <SHORT-NAME>RequestedPackage</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">Software Package to be transferred to V-UCM, containing Software Package name and version as defined in Vehicle Package.</L-2>
+                  </DESC>
+                  <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/SwNameVersionType</TYPE-TREF>
+                  <HAS-GETTER>true</HAS-GETTER>
+                  <HAS-NOTIFIER>true</HAS-NOTIFIER>
+                  <HAS-SETTER>false</HAS-SETTER>
+                </FIELD>
+                <FIELD>
+                  <SHORT-NAME>VehicleConditionCollection</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">A set of safety conditions along with their corresponding states.</L-2>
+                  </DESC>
+                  <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/VehicleConditionCollectionType</TYPE-TREF>
+                  <HAS-GETTER>true</HAS-GETTER>
+                  <HAS-NOTIFIER>true</HAS-NOTIFIER>
+                  <HAS-SETTER>false</HAS-SETTER>
+                </FIELD>
+              </FIELDS>
+              <METHODS>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>CancelCampaign</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">This method aborts an ongoing campaign processing of a Vehicle Package.</L-2>
+                  </DESC>
+                  <ARGUMENTS>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>disableCampaign</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">To forbid new campaign</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/bool</TYPE-TREF>
+                      <DIRECTION>IN</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                  </ARGUMENTS>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                  <POSSIBLE-AP-ERROR-REFS>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/VucmErrorDomain/Error/kOperationNotPermitted</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/VucmErrorDomain/Error/kCancelFailed</POSSIBLE-AP-ERROR-REF>
+                  </POSSIBLE-AP-ERROR-REFS>
+                </CLIENT-SERVER-OPERATION>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>AllowCampaign</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">To allow a new campaign to start</L-2>
+                  </DESC>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                </CLIENT-SERVER-OPERATION>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>DeleteTransfer</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">Delete a transferred Software or Vehicle Package.</L-2>
+                  </DESC>
+                  <ARGUMENTS>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>id</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">Transfer ID of the currently running request.</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/TransferIdType</TYPE-TREF>
+                      <DIRECTION>IN</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                  </ARGUMENTS>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                  <POSSIBLE-AP-ERROR-REFS>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/VucmErrorDomain/Error/kTransferIdInvalid</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/VucmErrorDomain/Error/kOperationNotPermitted</POSSIBLE-AP-ERROR-REF>
+                  </POSSIBLE-AP-ERROR-REFS>
+                </CLIENT-SERVER-OPERATION>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>GetCampaignHistory</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">Getter method to retrieve all actions that have been performed by V-UCM.</L-2>
+                  </DESC>
+                  <ARGUMENTS>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>timestampGE</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">Earliest timestamp (inclusive)</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/uint64_t</TYPE-TREF>
+                      <DIRECTION>IN</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>timestampLT</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">Latest timestamp (exclusive)</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/uint64_t</TYPE-TREF>
+                      <DIRECTION>IN</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>campaignHistory</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">The history of all actions that have been performed by V-UCM.</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/CampaignHistoryVectorType</TYPE-TREF>
+                      <DIRECTION>OUT</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                  </ARGUMENTS>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                  <POSSIBLE-AP-ERROR-REFS>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/VucmErrorDomain/Error/kUCMNotAvailableOnTheNetwork</POSSIBLE-AP-ERROR-REF>
+                  </POSSIBLE-AP-ERROR-REFS>
+                </CLIENT-SERVER-OPERATION>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>GetSwClusterInfo</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">This method returns the information of the Software Clusters present in the Adaptive Platform, aggregated from UCM Subordinates or Flashing Adapters.</L-2>
+                  </DESC>
+                  <ARGUMENTS>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>swInfo</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">List of installed SoftwareClusters that are in state kPresent.</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/SwClusterInfoVectorType</TYPE-TREF>
+                      <DIRECTION>OUT</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                  </ARGUMENTS>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                </CLIENT-SERVER-OPERATION>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>GetSwPackages</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">This method returns the Software Packages that are part of current campaign handled by V-UCM.</L-2>
+                  </DESC>
+                  <ARGUMENTS>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>packages</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">List of Software Packages.</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/SwPackageInfoVectorType</TYPE-TREF>
+                      <DIRECTION>OUT</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                  </ARGUMENTS>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                  <POSSIBLE-AP-ERROR-REFS>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/VucmErrorDomain/Error/kUCMNotAvailableOnTheNetwork</POSSIBLE-AP-ERROR-REF>
+                  </POSSIBLE-AP-ERROR-REFS>
+                </CLIENT-SERVER-OPERATION>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>GetVehicleUCMInfo</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">This method returns Vehicle UCM version and list of UCM Indentifiers and Versions.</L-2>
+                  </DESC>
+                  <ARGUMENTS>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>vehicleUCMInfo</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">version of available Vehicle UCM and UCM subordinates.</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/VehicleUCMInfo</TYPE-TREF>
+                      <DIRECTION>OUT</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                  </ARGUMENTS>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                </CLIENT-SERVER-OPERATION>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>SwPackageInventory</SHORT-NAME>
+                  <ARGUMENTS>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>availableSoftwarePackages</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">List of available Software Packages in Backend corresponding to VIN.</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/SwNameVersionVectorType</TYPE-TREF>
+                      <DIRECTION>IN</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>requiredSoftwarePackages</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">List of Software Packages to be sent to V-UCM.</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/SwNameVersionVectorType</TYPE-TREF>
+                      <DIRECTION>OUT</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                  </ARGUMENTS>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                  <POSSIBLE-AP-ERROR-REFS>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/VucmErrorDomain/Error/kUCMNotAvailableOnTheNetwork</POSSIBLE-AP-ERROR-REF>
+                  </POSSIBLE-AP-ERROR-REFS>
+                </CLIENT-SERVER-OPERATION>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>TransferData</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">Block-wise transfer of a Software or Vehicle Package to V-UCM.</L-2>
+                  </DESC>
+                  <ARGUMENTS>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>id</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">Transfer ID.</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/TransferIdType</TYPE-TREF>
+                      <DIRECTION>IN</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>data</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">Data block of the Software or Vehicle Package.</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/ByteVectorType</TYPE-TREF>
+                      <DIRECTION>IN</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>blockCounter</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">Block counter value of the current block.</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/uint64_t</TYPE-TREF>
+                      <DIRECTION>IN</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                  </ARGUMENTS>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                  <POSSIBLE-AP-ERROR-REFS>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/VucmErrorDomain/Error/kOperationNotPermitted</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/VucmErrorDomain/Error/kTransferIdInvalid</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/VucmErrorDomain/Error/kBlockIncorrect</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/VucmErrorDomain/Error/kBlockSizeIncorrect</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/VucmErrorDomain/Error/kSizeIncorrect</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/VucmErrorDomain/Error/kMemoryInsufficient</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/VucmErrorDomain/Error/kTransferFailed</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/VucmErrorDomain/Error/kBlockInconsistent</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/VucmErrorDomain/Error/kPackageFormatUnsupported</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/VucmErrorDomain/Error/kAuthenticationFailed</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/VucmErrorDomain/Error/kPackageVersionIncompatible</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/VucmErrorDomain/Error/kPackageManifestInvalid</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/VucmErrorDomain/Error/kPackageInconsistent</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/VucmErrorDomain/Error/kOldVersion</POSSIBLE-AP-ERROR-REF>
+                  </POSSIBLE-AP-ERROR-REFS>
+                </CLIENT-SERVER-OPERATION>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>TransferExit</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">Finish the transfer of a Software or Vehicle Package to V-UCM.</L-2>
+                  </DESC>
+                  <ARGUMENTS>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>id</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">Transfer ID of the currently running request.</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/TransferIdType</TYPE-TREF>
+                      <DIRECTION>IN</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                  </ARGUMENTS>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                  <POSSIBLE-AP-ERROR-REFS>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/VucmErrorDomain/Error/kOperationNotPermitted</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/VucmErrorDomain/Error/kTransferIdInvalid</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/VucmErrorDomain/Error/kDataInsufficient</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/VucmErrorDomain/Error/kAuthenticationFailed</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/VucmErrorDomain/Error/kPackageFormatUnsupported</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/VucmErrorDomain/Error/kPackageInconsistent</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/VucmErrorDomain/Error/kPackageVersionIncompatible</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/VucmErrorDomain/Error/kPackageManifestInvalid</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/VucmErrorDomain/Error/kDependencyMissing</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/VucmErrorDomain/Error/kOldVersion</POSSIBLE-AP-ERROR-REF>
+                  </POSSIBLE-AP-ERROR-REFS>
+                </CLIENT-SERVER-OPERATION>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>TransferStart</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">Start the transfer of a Software Package. The name of the Software Package to be transferred to V-UCM must be provided. V-UCM will generate a Transfer ID for subsequent calls to TransferData, TransferExit, DeleteTransfer. Size of Software Package to be used to transfer to UCM subordinate is available in the Vehicle Package and its contained Software Package Manifests.</L-2>
+                  </DESC>
+                  <ARGUMENTS>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>softwarePackageName</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">Software Package Short Name of the Software Package to be transferred.</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/SwPackageNameType</TYPE-TREF>
+                      <DIRECTION>IN</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>id</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">Return TransferId.</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/TransferIdType</TYPE-TREF>
+                      <DIRECTION>IN</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>blockSize</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">Size of the blocks to be received with TransferData method.</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/uint32_t</TYPE-TREF>
+                      <DIRECTION>IN</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                  </ARGUMENTS>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                  <POSSIBLE-AP-ERROR-REFS>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/VucmErrorDomain/Error/kPackageUnexpected</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/VucmErrorDomain/Error/kMemoryInsufficient</POSSIBLE-AP-ERROR-REF>
+                  </POSSIBLE-AP-ERROR-REFS>
+                </CLIENT-SERVER-OPERATION>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>TransferVehiclePackage</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">Start the transfer of a Vehicle Package. The size of the Vehicle Package to be transferred to V-UCM must be provided. V-UCM will generate a Transfer ID for subsequent calls to TransferData, TransferExit, ProcessSwPackage, DeleteTransfer. This call starts a new campaign.</L-2>
+                  </DESC>
+                  <ARGUMENTS>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>size</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">Size (in bytes) of the Vehicle Package to be transferred.</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/uint64_t</TYPE-TREF>
+                      <DIRECTION>IN</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>id</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">Return TransferId.</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/TransferIdType</TYPE-TREF>
+                      <DIRECTION>IN</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>blockSize</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">Size of the blocks to be received with TransferData method.</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/uint32_t</TYPE-TREF>
+                      <DIRECTION>IN</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                  </ARGUMENTS>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                  <POSSIBLE-AP-ERROR-REFS>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/VucmErrorDomain/Error/kBusyWithCampaign</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/VucmErrorDomain/Error/kNewCampaignDisabled</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/VucmErrorDomain/Error/kMemoryInsufficient</POSSIBLE-AP-ERROR-REF>
+                  </POSSIBLE-AP-ERROR-REFS>
+                </CLIENT-SERVER-OPERATION>
+              </METHODS>
+            </SERVICE-INTERFACE>
+            <SERVICE-INTERFACE>
+              <SHORT-NAME>VehicleDriverApplicationInterface</SHORT-NAME>
+              <DESC>
+                <L-2 L="EN">To be used by Vehicle Driver Interface Adaptive Application in order to interact with human user.</L-2>
+              </DESC>
+              <NAMESPACES>
+                <SYMBOL-PROPS>
+                  <SHORT-NAME>ara</SHORT-NAME>
+                  <SYMBOL>ara</SYMBOL>
+                </SYMBOL-PROPS>
+                <SYMBOL-PROPS>
+                  <SHORT-NAME>vucm</SHORT-NAME>
+                  <SYMBOL>vucm</SYMBOL>
+                </SYMBOL-PROPS>
+              </NAMESPACES>
+              <MAJOR-VERSION>1</MAJOR-VERSION>
+              <MINOR-VERSION>0</MINOR-VERSION>
+              <FIELDS>
+                <FIELD>
+                  <SHORT-NAME>ApprovalRequired</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">Flag to inform Adaptive Application if approval from Vehicle Driver is required at current state based on Vehicle Package Manifest.</L-2>
+                  </DESC>
+                  <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/bool</TYPE-TREF>
+                  <HAS-GETTER>true</HAS-GETTER>
+                  <HAS-NOTIFIER>true</HAS-NOTIFIER>
+                  <HAS-SETTER>false</HAS-SETTER>
+                </FIELD>
+                <FIELD>
+                  <SHORT-NAME>CampaignState</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">The current status of Campaign.</L-2>
+                  </DESC>
+                  <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/CampaignStateProgressInfoType</TYPE-TREF>
+                  <HAS-GETTER>true</HAS-GETTER>
+                  <HAS-NOTIFIER>true</HAS-NOTIFIER>
+                  <HAS-SETTER>false</HAS-SETTER>
+                </FIELD>
+                <FIELD>
+                  <SHORT-NAME>VehicleConditionCollection</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">A set of safety conditions along with its corresponding states.</L-2>
+                  </DESC>
+                  <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/VehicleConditionCollectionType</TYPE-TREF>
+                  <HAS-GETTER>true</HAS-GETTER>
+                  <HAS-NOTIFIER>true</HAS-NOTIFIER>
+                  <HAS-SETTER>false</HAS-SETTER>
+                </FIELD>
+              </FIELDS>
+              <METHODS>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>CancelCampaign</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">This method aborts an ongoing campaign processing of a Vehicle Package.</L-2>
+                  </DESC>
+                  <ARGUMENTS>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>disableCampaign</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">To forbid new campaign</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/bool</TYPE-TREF>
+                      <DIRECTION>IN</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                  </ARGUMENTS>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                  <POSSIBLE-AP-ERROR-REFS>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/VucmErrorDomain/Error/kOperationNotPermitted</POSSIBLE-AP-ERROR-REF>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/VucmErrorDomain/Error/kCancelFailed</POSSIBLE-AP-ERROR-REF>
+                  </POSSIBLE-AP-ERROR-REFS>
+                </CLIENT-SERVER-OPERATION>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>AllowCampaign</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">To allow a new campaign to start</L-2>
+                  </DESC>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                </CLIENT-SERVER-OPERATION>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>Approve</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">Called by Adaptive Application to inform V-UCM of the driver’s notification approval</L-2>
+                  </DESC>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                </CLIENT-SERVER-OPERATION>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>ReportUnsupportedSafetyConditions</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">Called by Adaptive Application to inform V-UCM on all unsupported safety conditions</L-2>
+                  </DESC>
+                  <ARGUMENTS>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>unsupportedSafetyConditions</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">Called by Adaptive Application to inform V-UCM on all unsupported safety conditions</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/VehicleConditionCollectionType</TYPE-TREF>
+                      <DIRECTION>IN</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                  </ARGUMENTS>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                </CLIENT-SERVER-OPERATION>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>GetCampaignHistory</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">Getter method to retrieve all actions that have been performed by V-UCM.</L-2>
+                  </DESC>
+                  <ARGUMENTS>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>timestampGE</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">Earliest timestamp (inclusive)</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/uint64_t</TYPE-TREF>
+                      <DIRECTION>IN</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>timestampLT</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">Latest timestamp (exclusive)</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/uint64_t</TYPE-TREF>
+                      <DIRECTION>IN</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>history</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">The history of all actions that have been performed by V-UCM.</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/CampaignHistoryVectorType</TYPE-TREF>
+                      <DIRECTION>OUT</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                  </ARGUMENTS>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                  <POSSIBLE-AP-ERROR-REFS>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/VucmErrorDomain/Error/kUCMNotAvailableOnTheNetwork</POSSIBLE-AP-ERROR-REF>
+                  </POSSIBLE-AP-ERROR-REFS>
+                </CLIENT-SERVER-OPERATION>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>GetSwClusterInfo</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">This method returns the information of the Software Clusters present in the Adaptive Platform, aggregated from UCM Subordinates or Flashing Adapters.</L-2>
+                  </DESC>
+                  <ARGUMENTS>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>swInfo</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">List of installed SoftwareClusters that are in state kPresent.</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/SwClusterInfoVectorType</TYPE-TREF>
+                      <DIRECTION>OUT</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                  </ARGUMENTS>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                  <POSSIBLE-AP-ERROR-REFS>
+                    <POSSIBLE-AP-ERROR-REF DEST="AP-APPLICATION-ERROR">/ErrorDomain/VucmErrorDomain/Error/kUCMNotAvailableOnTheNetwork</POSSIBLE-AP-ERROR-REF>
+                  </POSSIBLE-AP-ERROR-REFS>
+                </CLIENT-SERVER-OPERATION>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>GetSwPackageDescription</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">This method returns the general information of the Software Packages that are part of current campaign handled by V-UCM.</L-2>
+                  </DESC>
+                  <ARGUMENTS>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>packages</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">List of Software Packages.</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/SwPackageDescVectorType</TYPE-TREF>
+                      <DIRECTION>OUT</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                  </ARGUMENTS>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                </CLIENT-SERVER-OPERATION>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>GetVehiclePackageDescription</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">This method returns the Vehicle Package relevant for communication with user according to UN ECE 156.</L-2>
+                  </DESC>
+                  <ARGUMENTS>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>vehiclePackageDescription</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">Vehicle Package metadata.</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/VehiclePackageDescriptionType</TYPE-TREF>
+                      <DIRECTION>OUT</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                  </ARGUMENTS>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                </CLIENT-SERVER-OPERATION>
+              </METHODS>
+            </SERVICE-INTERFACE>
+            <SERVICE-INTERFACE>
+              <SHORT-NAME>VehicleStateManagerInterface</SHORT-NAME>
+              <DESC>
+                <L-2 L="EN">To receive the vehicle safety states from Vehicle State Manager Adaptive Application.</L-2>
+              </DESC>
+              <NAMESPACES>
+                <SYMBOL-PROPS>
+                  <SHORT-NAME>ara</SHORT-NAME>
+                  <SYMBOL>ara</SYMBOL>
+                </SYMBOL-PROPS>
+                <SYMBOL-PROPS>
+                  <SHORT-NAME>vucm</SHORT-NAME>
+                  <SYMBOL>vucm</SYMBOL>
+                </SYMBOL-PROPS>
+              </NAMESPACES>
+              <MAJOR-VERSION>1</MAJOR-VERSION>
+              <MINOR-VERSION>0</MINOR-VERSION>
+              <FIELDS>
+                <FIELD>
+                  <SHORT-NAME>CampaignState</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">The current status of Campaign.</L-2>
+                  </DESC>
+                  <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/CampaignStateType</TYPE-TREF>
+                  <HAS-GETTER>true</HAS-GETTER>
+                  <HAS-NOTIFIER>true</HAS-NOTIFIER>
+                  <HAS-SETTER>false</HAS-SETTER>
+                </FIELD>
+                <FIELD>
+                  <SHORT-NAME>VehicleConditionCollection</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">A set of safety conditions, for which values are available in the Vehicle Package, to be computed by the Vehicle State Manager Adaptive Application, along with its corresponding computed state.</L-2>
+                  </DESC>
+                  <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/VehicleConditionCollectionType</TYPE-TREF>
+                  <HAS-GETTER>true</HAS-GETTER>
+                  <HAS-NOTIFIER>true</HAS-NOTIFIER>
+                  <HAS-SETTER>false</HAS-SETTER>
+                </FIELD>
+              </FIELDS>
+              <METHODS>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>PublishSafetyState</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">Method called by Vehicle State Manager Adaptive Application when safety state is changed</L-2>
+                  </DESC>
+                  <ARGUMENTS>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>safetyStates</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">Safety conditions computed by the Vehicle State Manager Adaptive Application.</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/VehicleConditionCollectionType</TYPE-TREF>
+                      <DIRECTION>IN</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                  </ARGUMENTS>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                </CLIENT-SERVER-OPERATION>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>VehicleCheck</SHORT-NAME>
+                  <DESC>
+                    <L-2 L="EN">Method for Vehicle State Manager to inform V-UCM of vehicle check resolution</L-2>
+                  </DESC>
+                  <ARGUMENTS>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>vehicleCheckResolution</SHORT-NAME>
+                      <DESC>
+                        <L-2 L="EN">Vehicle check resolution. True if check succeeded.</L-2>
+                      </DESC>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/bool</TYPE-TREF>
+                      <DIRECTION>IN</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                  </ARGUMENTS>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                </CLIENT-SERVER-OPERATION>
+              </METHODS>
+            </SERVICE-INTERFACE>
+            <SERVICE-INTERFACE>
+              <SHORT-NAME>VehicleStateServiceInterface</SHORT-NAME>
+              <NAMESPACES>
+                <SYMBOL-PROPS>
+                  <SHORT-NAME>vehicle</SHORT-NAME>
+                  <SYMBOL>vehicle</SYMBOL>
+                </SYMBOL-PROPS>
+                <SYMBOL-PROPS>
+                  <SHORT-NAME>motion</SHORT-NAME>
+                  <SYMBOL>motion</SYMBOL>
+                </SYMBOL-PROPS>
+              </NAMESPACES>
+              <MAJOR-VERSION>1</MAJOR-VERSION>
+              <MINOR-VERSION>0</MINOR-VERSION>
+              <EVENTS>
+                <VARIABLE-DATA-PROTOTYPE>
+                  <SHORT-NAME>VehicleStateEvent</SHORT-NAME>
+                  <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/TrajectoryPoint</TYPE-TREF>
+                </VARIABLE-DATA-PROTOTYPE>
+                <VARIABLE-DATA-PROTOTYPE>
+                  <SHORT-NAME>TrajectoryEvent</SHORT-NAME>
+                  <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/TrajectoryList</TYPE-TREF>
+                </VARIABLE-DATA-PROTOTYPE>
+              </EVENTS>
+            </SERVICE-INTERFACE>
+            <SERVICE-INTERFACE>
+              <SHORT-NAME>VehicleControlServiceInterface</SHORT-NAME>
+              <NAMESPACES>
+                <SYMBOL-PROPS>
+                  <SHORT-NAME>vehicle</SHORT-NAME>
+                  <SYMBOL>vehicle</SYMBOL>
+                </SYMBOL-PROPS>
+                <SYMBOL-PROPS>
+                  <SHORT-NAME>control</SHORT-NAME>
+                  <SYMBOL>control</SYMBOL>
+                </SYMBOL-PROPS>
+              </NAMESPACES>
+              <MAJOR-VERSION>1</MAJOR-VERSION>
+              <MINOR-VERSION>0</MINOR-VERSION>
+              <EVENTS>
+                <VARIABLE-DATA-PROTOTYPE>
+                  <SHORT-NAME>ControlCommandEvent</SHORT-NAME>
+                  <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/VehicleControlCmd</TYPE-TREF>
+                </VARIABLE-DATA-PROTOTYPE>
+              </EVENTS>
+            </SERVICE-INTERFACE>
+            <SERVICE-INTERFACE>
+              <SHORT-NAME>PerceptionServiceInterface</SHORT-NAME>
+              <MAJOR-VERSION>1</MAJOR-VERSION>
+              <MINOR-VERSION>0</MINOR-VERSION>
+              <EVENTS>
+                <VARIABLE-DATA-PROTOTYPE>
+                  <SHORT-NAME>ObstaclesEvent</SHORT-NAME>
+                  <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/ObstacleActorList</TYPE-TREF>
+                </VARIABLE-DATA-PROTOTYPE>
+                <VARIABLE-DATA-PROTOTYPE>
+                  <SHORT-NAME>CorridorEvent</SHORT-NAME>
+                  <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/DataTypes/CppImplementationDataTypes/RoadCorridorState</TYPE-TREF>
+                </VARIABLE-DATA-PROTOTYPE>
+              </EVENTS>
+            </SERVICE-INTERFACE>
+          </ELEMENTS>
+        </AR-PACKAGE>
+        <AR-PACKAGE>
+          <SHORT-NAME>Adaptive</SHORT-NAME>
+          <AR-PACKAGES>
+            <AR-PACKAGE>
+              <SHORT-NAME>StateClient</SHORT-NAME>
+              <ELEMENTS>
+                <STATE-CLIENT-INTERFACE>
+                  <SHORT-NAME>StateClient_RPi5_HPC_MachineFG</SHORT-NAME>
+                  <NAMESPACES>
+                    <SYMBOL-PROPS>
+                      <SHORT-NAME>ara</SHORT-NAME>
+                      <SYMBOL>ara</SYMBOL>
+                    </SYMBOL-PROPS>
+                    <SYMBOL-PROPS>
+                      <SHORT-NAME>sm</SHORT-NAME>
+                      <SYMBOL>sm</SYMBOL>
+                    </SYMBOL-PROPS>
+                    <SYMBOL-PROPS>
+                      <SHORT-NAME>machine_fg</SHORT-NAME>
+                      <SYMBOL>machine_fg</SYMBOL>
+                    </SYMBOL-PROPS>
+                  </NAMESPACES>
+                  <FUNCTION-GROUP-TYPE-REF DEST="MODE-DECLARATION-GROUP">/ModeDeclarationGroup/MachineState</FUNCTION-GROUP-TYPE-REF>
+                </STATE-CLIENT-INTERFACE>
+              </ELEMENTS>
+            </AR-PACKAGE>
+          </AR-PACKAGES>
+        </AR-PACKAGE>
+      </AR-PACKAGES>
+    </AR-PACKAGE>
+    <AR-PACKAGE>
+      <SHORT-NAME>ErrorDomain</SHORT-NAME>
+      <AR-PACKAGES>
+        <AR-PACKAGE>
+          <SHORT-NAME>SmErrorDomain</SHORT-NAME>
+          <ELEMENTS>
+            <AP-APPLICATION-ERROR-DOMAIN>
+              <SHORT-NAME>SmErrorDomain</SHORT-NAME>
+              <NAMESPACES>
+                <SYMBOL-PROPS>
+                  <SHORT-NAME>ara</SHORT-NAME>
+                  <SYMBOL>ara</SYMBOL>
+                </SYMBOL-PROPS>
+                <SYMBOL-PROPS>
+                  <SHORT-NAME>sm</SHORT-NAME>
+                  <SYMBOL>sm</SYMBOL>
+                </SYMBOL-PROPS>
+              </NAMESPACES>
+              <VALUE>9223372036854776577</VALUE>
+            </AP-APPLICATION-ERROR-DOMAIN>
+          </ELEMENTS>
+          <AR-PACKAGES>
+            <AR-PACKAGE>
+              <SHORT-NAME>Error</SHORT-NAME>
+              <ELEMENTS>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kInvalidValue</SHORT-NAME>
+                  <ERROR-CODE>10</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/SmErrorDomain/SmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kNotAllowedMultipleUpdateSessions</SHORT-NAME>
+                  <ERROR-CODE>9</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/SmErrorDomain/SmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kOperationCanceled</SHORT-NAME>
+                  <ERROR-CODE>14</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/SmErrorDomain/SmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kOperationFailed</SHORT-NAME>
+                  <ERROR-CODE>6</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/SmErrorDomain/SmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kOperationRejected</SHORT-NAME>
+                  <ERROR-CODE>5</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/SmErrorDomain/SmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kRecoveryTransitionOngoing</SHORT-NAME>
+                  <ERROR-CODE>12</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/SmErrorDomain/SmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kTransitionFailed</SHORT-NAME>
+                  <ERROR-CODE>13</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/SmErrorDomain/SmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kTransitionNotAllowed</SHORT-NAME>
+                  <ERROR-CODE>11</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/SmErrorDomain/SmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kUpdateInProgress</SHORT-NAME>
+                  <ERROR-CODE>15</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/SmErrorDomain/SmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+              </ELEMENTS>
+            </AR-PACKAGE>
+          </AR-PACKAGES>
+        </AR-PACKAGE>
+        <AR-PACKAGE>
+          <SHORT-NAME>UcmErrorDomain</SHORT-NAME>
+          <ELEMENTS>
+            <AP-APPLICATION-ERROR-DOMAIN>
+              <SHORT-NAME>UcmErrorDomain</SHORT-NAME>
+              <NAMESPACES>
+                <SYMBOL-PROPS>
+                  <SHORT-NAME>ara</SHORT-NAME>
+                  <SYMBOL>ara</SYMBOL>
+                </SYMBOL-PROPS>
+                <SYMBOL-PROPS>
+                  <SHORT-NAME>ucm</SHORT-NAME>
+                  <SYMBOL>ucm</SYMBOL>
+                </SYMBOL-PROPS>
+              </NAMESPACES>
+              <VALUE>9223372036854777601</VALUE>
+            </AP-APPLICATION-ERROR-DOMAIN>
+          </ELEMENTS>
+          <AR-PACKAGES>
+            <AR-PACKAGE>
+              <SHORT-NAME>Error</SHORT-NAME>
+              <ELEMENTS>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kAuthenticationFailed</SHORT-NAME>
+                  <ERROR-CODE>8</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/UcmErrorDomain/UcmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kBlockInconsistent</SHORT-NAME>
+                  <ERROR-CODE>25</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/UcmErrorDomain/UcmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kBlockIncorrect</SHORT-NAME>
+                  <ERROR-CODE>2</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/UcmErrorDomain/UcmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kBlockSizeIncorrect</SHORT-NAME>
+                  <ERROR-CODE>30</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/UcmErrorDomain/UcmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kChecksumDescriptionInvalid</SHORT-NAME>
+                  <ERROR-CODE>35</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/UcmErrorDomain/UcmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kDataInsufficient</SHORT-NAME>
+                  <ERROR-CODE>6</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/UcmErrorDomain/UcmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kDeltaIncompatible</SHORT-NAME>
+                  <ERROR-CODE>29</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/UcmErrorDomain/UcmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kDependencyMissing</SHORT-NAME>
+                  <ERROR-CODE>21</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/UcmErrorDomain/UcmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kInvalidUri</SHORT-NAME>
+                  <ERROR-CODE>43</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/UcmErrorDomain/UcmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kMemoryInsufficient</SHORT-NAME>
+                  <ERROR-CODE>1</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/UcmErrorDomain/UcmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kNotAbleToRevertPackages</SHORT-NAME>
+                  <ERROR-CODE>15</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/UcmErrorDomain/UcmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kOldVersion</SHORT-NAME>
+                  <ERROR-CODE>9</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/UcmErrorDomain/UcmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kOperationNotPermitted</SHORT-NAME>
+                  <ERROR-CODE>5</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/UcmErrorDomain/UcmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kPackageFormatUnsupported</SHORT-NAME>
+                  <ERROR-CODE>40</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/UcmErrorDomain/UcmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kPackageInconsistent</SHORT-NAME>
+                  <ERROR-CODE>7</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/UcmErrorDomain/UcmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kPackageManifestInvalid</SHORT-NAME>
+                  <ERROR-CODE>13</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/UcmErrorDomain/UcmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kPackageUnexpected</SHORT-NAME>
+                  <ERROR-CODE>32</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/UcmErrorDomain/UcmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kPackageVersionIncompatible</SHORT-NAME>
+                  <ERROR-CODE>24</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/UcmErrorDomain/UcmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kPersistencyAllocationFailed</SHORT-NAME>
+                  <ERROR-CODE>41</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/UcmErrorDomain/UcmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kPrepareUpdateFailed</SHORT-NAME>
+                  <ERROR-CODE>19</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/UcmErrorDomain/UcmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kProcessSwPackageCanceled</SHORT-NAME>
+                  <ERROR-CODE>22</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/UcmErrorDomain/UcmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kProcessedSoftwarePackageInconsistent</SHORT-NAME>
+                  <ERROR-CODE>23</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/UcmErrorDomain/UcmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kServiceBusy</SHORT-NAME>
+                  <ERROR-CODE>12</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/UcmErrorDomain/UcmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kSizeIncorrect</SHORT-NAME>
+                  <ERROR-CODE>3</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/UcmErrorDomain/UcmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kSoftwareClusterMissing</SHORT-NAME>
+                  <ERROR-CODE>37</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/UcmErrorDomain/UcmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kSwclRemovalDenied</SHORT-NAME>
+                  <ERROR-CODE>39</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/UcmErrorDomain/UcmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kTransferFailed</SHORT-NAME>
+                  <ERROR-CODE>38</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/UcmErrorDomain/UcmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kTransferIdInvalid</SHORT-NAME>
+                  <ERROR-CODE>4</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/UcmErrorDomain/UcmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kUpdateSessionRejected</SHORT-NAME>
+                  <ERROR-CODE>33</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/UcmErrorDomain/UcmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kVerificationFailed</SHORT-NAME>
+                  <ERROR-CODE>36</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/UcmErrorDomain/UcmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+              </ELEMENTS>
+            </AR-PACKAGE>
+          </AR-PACKAGES>
+        </AR-PACKAGE>
+        <AR-PACKAGE>
+          <SHORT-NAME>VucmErrorDomain</SHORT-NAME>
+          <ELEMENTS>
+            <AP-APPLICATION-ERROR-DOMAIN>
+              <SHORT-NAME>VucmErrorDomain</SHORT-NAME>
+              <NAMESPACES>
+                <SYMBOL-PROPS>
+                  <SHORT-NAME>ara</SHORT-NAME>
+                  <SYMBOL>ara</SYMBOL>
+                </SYMBOL-PROPS>
+                <SYMBOL-PROPS>
+                  <SHORT-NAME>vucm</SHORT-NAME>
+                  <SYMBOL>vucm</SYMBOL>
+                </SYMBOL-PROPS>
+              </NAMESPACES>
+              <VALUE>9223372036854780673</VALUE>
+            </AP-APPLICATION-ERROR-DOMAIN>
+          </ELEMENTS>
+          <AR-PACKAGES>
+            <AR-PACKAGE>
+              <SHORT-NAME>Error</SHORT-NAME>
+              <ELEMENTS>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kAuthenticationFailed</SHORT-NAME>
+                  <ERROR-CODE>8</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/VucmErrorDomain/VucmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kBlockInconsistent</SHORT-NAME>
+                  <ERROR-CODE>25</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/VucmErrorDomain/VucmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kBlockIncorrect</SHORT-NAME>
+                  <ERROR-CODE>2</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/VucmErrorDomain/VucmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kBlockSizeIncorrect</SHORT-NAME>
+                  <ERROR-CODE>30</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/VucmErrorDomain/VucmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kBusyWithCampaign</SHORT-NAME>
+                  <ERROR-CODE>34</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/VucmErrorDomain/VucmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kCancelFailed</SHORT-NAME>
+                  <ERROR-CODE>16</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/VucmErrorDomain/VucmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kChecksumDescriptionInvalid</SHORT-NAME>
+                  <ERROR-CODE>35</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/VucmErrorDomain/VucmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kDataInsufficient</SHORT-NAME>
+                  <ERROR-CODE>6</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/VucmErrorDomain/VucmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kDeltaIncompatible</SHORT-NAME>
+                  <ERROR-CODE>29</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/VucmErrorDomain/VucmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kDependencyMissing</SHORT-NAME>
+                  <ERROR-CODE>21</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/VucmErrorDomain/VucmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kMemoryInsufficient</SHORT-NAME>
+                  <ERROR-CODE>1</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/VucmErrorDomain/VucmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kNewCampaignDisabled</SHORT-NAME>
+                  <ERROR-CODE>31</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/VucmErrorDomain/VucmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kNotAbleToRevertPackages</SHORT-NAME>
+                  <ERROR-CODE>15</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/VucmErrorDomain/VucmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kOldVersion</SHORT-NAME>
+                  <ERROR-CODE>9</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/VucmErrorDomain/VucmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kOperationNotPermitted</SHORT-NAME>
+                  <ERROR-CODE>5</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/VucmErrorDomain/VucmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kPackageFormatUnsupported</SHORT-NAME>
+                  <ERROR-CODE>40</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/VucmErrorDomain/VucmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kPackageInconsistent</SHORT-NAME>
+                  <ERROR-CODE>7</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/VucmErrorDomain/VucmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kPackageManifestInvalid</SHORT-NAME>
+                  <ERROR-CODE>13</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/VucmErrorDomain/VucmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kPackageUnexpected</SHORT-NAME>
+                  <ERROR-CODE>32</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/VucmErrorDomain/VucmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kPackageVersionIncompatible</SHORT-NAME>
+                  <ERROR-CODE>24</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/VucmErrorDomain/VucmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kPrepareUpdateFailed</SHORT-NAME>
+                  <ERROR-CODE>19</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/VucmErrorDomain/VucmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kProcessSwPackageCanceled</SHORT-NAME>
+                  <ERROR-CODE>22</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/VucmErrorDomain/VucmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kProcessedSoftwarePackageInconsistent</SHORT-NAME>
+                  <ERROR-CODE>23</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/VucmErrorDomain/VucmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kServiceBusy</SHORT-NAME>
+                  <ERROR-CODE>12</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/VucmErrorDomain/VucmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kSizeIncorrect</SHORT-NAME>
+                  <ERROR-CODE>3</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/VucmErrorDomain/VucmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kSoftwareClusterMissing</SHORT-NAME>
+                  <ERROR-CODE>37</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/VucmErrorDomain/VucmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kSwclRemovalDenied</SHORT-NAME>
+                  <ERROR-CODE>39</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/VucmErrorDomain/VucmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kTransferFailed</SHORT-NAME>
+                  <ERROR-CODE>38</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/VucmErrorDomain/VucmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kTransferIdInvalid</SHORT-NAME>
+                  <ERROR-CODE>4</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/VucmErrorDomain/VucmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kUCMNotAvailableOnTheNetwork</SHORT-NAME>
+                  <ERROR-CODE>42</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/VucmErrorDomain/VucmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kUpdateSessionRejected</SHORT-NAME>
+                  <ERROR-CODE>33</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/VucmErrorDomain/VucmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+                <AP-APPLICATION-ERROR>
+                  <SHORT-NAME>kVerificationFailed</SHORT-NAME>
+                  <ERROR-CODE>36</ERROR-CODE>
+                  <ERROR-DOMAIN-REF DEST="AP-APPLICATION-ERROR-DOMAIN">/ErrorDomain/VucmErrorDomain/VucmErrorDomain</ERROR-DOMAIN-REF>
+                </AP-APPLICATION-ERROR>
+              </ELEMENTS>
+            </AR-PACKAGE>
+          </AR-PACKAGES>
+        </AR-PACKAGE>
+      </AR-PACKAGES>
+    </AR-PACKAGE>
+  </AR-PACKAGES>
+</AUTOSAR>

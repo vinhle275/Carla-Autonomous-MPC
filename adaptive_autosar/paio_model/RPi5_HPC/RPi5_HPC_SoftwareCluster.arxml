@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<AUTOSAR xmlns="http://autosar.org/schema/r4.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://autosar.org/schema/r4.0 AUTOSAR_00054.xsd">
+  <AR-PACKAGES>
+    <AR-PACKAGE>
+      <SHORT-NAME>SoftwareClusters</SHORT-NAME>
+      <AR-PACKAGES>
+        <AR-PACKAGE>
+          <SHORT-NAME>RPi5_HPC</SHORT-NAME>
+          <ELEMENTS>
+            <SOFTWARE-CLUSTER>
+              <SHORT-NAME>RPi5_HPC_SoftwareCluster0</SHORT-NAME>
+              <CATEGORY>APPLICATION_LAYER</CATEGORY>
+              <CONTAINED-AR-ELEMENT-REFS>
+                <CONTAINED-AR-ELEMENT-REF DEST="ADAPTIVE-APPLICATION-SW-COMPONENT-TYPE">/SwComponentType/AdaptiveApplication/MpcControllerAppType</CONTAINED-AR-ELEMENT-REF>
+                <CONTAINED-AR-ELEMENT-REF DEST="EXECUTABLE">/Executable/MpcControllerAppType/MpcControllerAppType</CONTAINED-AR-ELEMENT-REF>
+                <CONTAINED-AR-ELEMENT-REF DEST="SERVICE-INTERFACE">/PortInterface/Service/VehicleStateServiceInterface</CONTAINED-AR-ELEMENT-REF>
+                <CONTAINED-AR-ELEMENT-REF DEST="SERVICE-INTERFACE">/PortInterface/Service/VehicleControlServiceInterface</CONTAINED-AR-ELEMENT-REF>
+                <CONTAINED-AR-ELEMENT-REF DEST="SERVICE-INTERFACE">/PortInterface/Service/PerceptionServiceInterface</CONTAINED-AR-ELEMENT-REF>
+              </CONTAINED-AR-ELEMENT-REFS>
+              <CONTAINED-PACKAGE-ELEMENT-REFS>
+                <CONTAINED-PACKAGE-ELEMENT-REF DEST="STARTUP-CONFIG">/Executable/MpcControllerAppType/StartupConfig/MpcControllerAppType_Process</CONTAINED-PACKAGE-ELEMENT-REF>
+              </CONTAINED-PACKAGE-ELEMENT-REFS>
+              <CONTAINED-PROCESS-REFS>
+                <CONTAINED-PROCESS-REF DEST="PROCESS">/Executable/MpcControllerAppType/Process/MpcControllerAppType_Process</CONTAINED-PROCESS-REF>
+              </CONTAINED-PROCESS-REFS>
+              <VENDOR-ID>1</VENDOR-ID>
+              <VENDOR-SIGNATURE-REF DEST="CRYPTO-SERVICE-CERTIFICATE">/SoftwareClusters/CryptoServiceCertificates/VendorCert</VENDOR-SIGNATURE-REF>
+              <VERSION>1.0.0</VERSION>
+            </SOFTWARE-CLUSTER>
+          </ELEMENTS>
+        </AR-PACKAGE>
+        <AR-PACKAGE>
+          <SHORT-NAME>CryptoServiceCertificates</SHORT-NAME>
+          <ELEMENTS>
+            <CRYPTO-SERVICE-CERTIFICATE>
+              <SHORT-NAME>VendorCert</SHORT-NAME>
+            </CRYPTO-SERVICE-CERTIFICATE>
+          </ELEMENTS>
+        </AR-PACKAGE>
+      </AR-PACKAGES>
+    </AR-PACKAGE>
+  </AR-PACKAGES>
+</AUTOSAR>

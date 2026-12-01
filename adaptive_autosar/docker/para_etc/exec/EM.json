@@ -1,0 +1,40 @@
+{
+    "generation-by" : "PARA, PopcornSAR",
+    "autosar-version" : "R25-11",
+    "manifest-type" : "execution-manifest",
+    "process-name" : "EM",
+    "executable" : "EM",
+    "executable-version" : "1.0.0",
+    "reporting-behavior" : "report",
+    "num-of-restart-attempts" : "0",
+    "functional-cluster-affiliation" : "none",
+    "startup-config" : {
+    	"policy" : "other",
+    	"priority" : "undefined",
+    	"program-argument" : "",
+    	"startup-timeout" : "undefined",
+    	"termination-timeout" : "undefined",
+    	"termination-behavior" : "not-self-terminating",
+    	"environment-variables" : [
+    	]
+    },
+    "resource-group" : {
+    	"resource-group-name" : "undefined",
+    	"cpu-usage" : "undefined",
+    	"mem-usage" : "undefined"
+    },
+    "state-dependencies" : [
+    ],
+    "execution-dependencies" : [
+    ],
+    "dlt-application" : {
+        "id" : "EM",
+        "description" : "PARA Execution Manager",
+        "log-mode" : "console",
+        "default-log-level" : "info"
+    },
+    "core-affinity" : [
+    ],
+    "allowed-persistencies" : [
+    ]
+}

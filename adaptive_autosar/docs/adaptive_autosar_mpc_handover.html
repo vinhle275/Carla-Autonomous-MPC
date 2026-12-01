@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tài liệu Kiến trúc & Bàn giao Kỹ thuật — MPC trên Adaptive AUTOSAR (PARA + CARLA)</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-alt: #f1f5f9;
+    --border: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --text: #0f172a;
+    --text-muted: #475569;
+    --text-light: #64748b;
+    --primary: #1d4ed8;
+    --primary-dark: #1e3a8a;
+    --primary-soft: #eff6ff;
+    --accent: #0284c7;
+    --emerald: #059669;
+    --emerald-soft: #ecfdf5;
+    --amber: #d97706;
+    --amber-soft: #fffbeb;
+    --rose: #e11d48;
+    --rose-soft: #fff1f2;
+    --code-bg: #0f172a;
+    --code-text: #e2e8f0;
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+    --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+    --radius: 10px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.65;
+    display: flex;
+    min-height: 100vh;
+  }
+
+  /* Sidebar Navigation */
+  .sidebar {
+    width: 280px;
+    background: #0f172a;
+    color: #cbd5e1;
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    overflow-y: auto;
+    padding: 24px 18px;
+    border-right: 1px solid #1e293b;
+    z-index: 50;
+  }
+
+  .brand {
+    padding-bottom: 18px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid #1e293b;
+  }
+
+  .brand-badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #38bdf8;
+    background: rgba(56, 189, 248, 0.12);
+    padding: 3px 8px;
+    border-radius: 4px;
+    margin-bottom: 8px;
+  }
+
+  .brand h1 {
+    font-size: 16px;
+    font-weight: 700;
+    color: #f8fafc;
+    line-height: 1.35;
+  }
+
+  .brand p {
+    font-size: 12px;
+    color: #94a3b8;
+    margin-top: 6px;
+  }
+
+  .nav-group-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #64748b;
+    margin: 16px 0 8px 10px;
+  }
+
+  .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 7px;
+    color: #cbd5e1;
+    text-decoration: none;
+    font-size: 13.5px;
+    font-weight: 500;
+    transition: all 0.15s ease;
+    margin-bottom: 3px;
+  }
+
+  .nav-link:hover {
+    background: #1e293b;
+    color: #ffffff;
+  }
+
+  .nav-link.active {
+    background: #1d4ed8;
+    color: #ffffff;
+    font-weight: 600;
+  }
+
+  .nav-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.1);
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .sidebar-footer {
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid #1e293b;
+    font-size: 12px;
+    color: #94a3b8;
+  }
+
+  .sidebar-footer div { margin-bottom: 4px; }
+  .sidebar-footer strong { color: #e2e8f0; }
+
+  /* Main Content */
+  .main {
+    margin-left: 280px;
+    flex: 1;
+    padding: 32px 44px 72px;
+    max-width: 1180px;
+  }
+
+  /* Hero Header */
+  .hero {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+    color: #ffffff;
+    border-radius: 14px;
+    padding: 32px 36px;
+    margin-bottom: 28px;
+    box-shadow: var(--shadow-md);
+  }
+
+  .hero-top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .hero-tag {
+    display: inline-block;
+    background: rgba(56, 189, 248, 0.2);
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    color: #bae6fd;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 12px;
+  }
+
+  .hero h2 {
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1.25;
+    margin-bottom: 10px;
+  }
+
+  .hero p {
+    color: #cbd5e1;
+    font-size: 14.5px;
+    max-width: 760px;
+  }
+
+  .meta-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 12px;
+    margin-top: 22px;
+    padding-top: 20px;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+  }
+
+  .meta-item {
+    background: rgba(255, 255, 255, 0.07);
+    padding: 10px 14px;
+    border-radius: 8px;
+  }
+
+  .meta-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #93c5fd;
+    font-weight: 600;
+  }
+
+  .meta-value {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #ffffff;
+    margin-top: 2px;
+  }
+
+  /* KPI Strip */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .kpi-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-light);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .kpi-val {
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--primary-dark);
+    margin: 6px 0 4px;
+  }
+
+  .kpi-sub {
+    font-size: 12.5px;
+    color: var(--emerald);
+    font-weight: 600;
+  }
+
+  /* Sections */
+  section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px 32px;
+    margin-bottom: 26px;
+    box-shadow: var(--shadow-sm);
+    scroll-margin-top: 24px;
+  }
+
+  .sec-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sec-badge {
+    background: var(--primary);
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 6px;
+  }
+
+  .sec-header h3 {
+    font-size: 19px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  h4 {
+    font-size: 15.5px;
+    font-weight: 700;
+    color: var(--primary-dark);
+    margin: 20px 0 10px;
+  }
+
+  p { margin-bottom: 12px; font-size: 14.5px; color: var(--text); }
+
+  ul, ol { margin: 8px 0 14px 22px; font-size: 14.5px; }
+  li { margin-bottom: 6px; }
+
+  code {
+    font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+    font-size: 12.8px;
+    background: var(--surface-alt);
+    color: #b91c1c;
+    padding: 2px 6px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+
+  /* Comparison Grid */
+  .compare-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    margin: 16px 0;
+  }
+
+  .compare-box {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    background: var(--surface-alt);
+  }
+
+  .compare-box.highlight {
+    background: var(--primary-soft);
+    border-color: #93c5fd;
+  }
+
+  .compare-box h5 {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  /* Interactive Architecture SVG Box */
+  .diagram-wrapper {
+    background: #f8fafc;
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    padding: 16px;
+    margin: 16px 0;
+  }
+
+  .diagram-hint {
+    font-size: 12.5px;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .arch-node {
+    cursor: pointer;
+    transition: opacity 0.15s ease, transform 0.15s ease;
+  }
+  .arch-node:hover { opacity: 0.9; }
+
+  .inspector-panel {
+    margin-top: 14px;
+    background: #0f172a;
+    color: #f8fafc;
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-size: 13.5px;
+    border-left: 4px solid #38bdf8;
+  }
+
+  .inspector-panel strong { color: #38bdf8; }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 10px;
+  }
+
+  .tab-btn {
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    padding: 7px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .tab-btn:hover { background: #e2e8f0; color: var(--text); }
+  .tab-btn.active {
+    background: var(--primary);
+    color: #ffffff;
+    border-color: var(--primary);
+  }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; margin: 12px 0; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+
+  th {
+    background: var(--surface-alt);
+    font-weight: 700;
+    color: var(--text);
+    border-top: 1px solid var(--border);
+  }
+
+  tr:hover td { background: #f8fafc; }
+
+  .pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+  }
+  .pill-blue { background: #dbeafe; color: #1e40af; }
+  .pill-green { background: #d1fae5; color: #065f46; }
+  .pill-amber { background: #fef3c7; color: #92400e; }
+
+  /* Sequence Timeline */
+  .seq-steps {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+    margin: 14px 0;
+  }
+
+  .seq-step-btn {
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 8px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .seq-step-btn.active {
+    background: var(--primary-soft);
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.15);
+  }
+
+  .seq-step-btn .step-num {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--primary);
+    text-transform: uppercase;
+  }
+
+  .seq-step-btn .step-name {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text);
+    margin-top: 3px;
+  }
+
+  .seq-detail-card {
+    background: var(--surface-alt);
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    padding: 16px 20px;
+  }
+
+  /* ADR Cards */
+  .adr-card {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 14px;
+    overflow: hidden;
+  }
+
+  .adr-header {
+    background: var(--surface-alt);
+    padding: 13px 18px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 700;
+    font-size: 14.5px;
+    user-select: none;
+  }
+
+  .adr-header:hover { background: #e2e8f0; }
+
+  .adr-body {
+    padding: 16px 18px;
+    background: #ffffff;
+    border-top: 1px solid var(--border);
+    display: none;
+  }
+
+  .adr-card.open .adr-body { display: block; }
+  .adr-tag {
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: var(--emerald-soft);
+    color: var(--emerald);
+    margin-right: 8px;
+  }
+
+  /* Code Block with Copy */
+  .code-block {
+    position: relative;
+    background: var(--code-bg);
+    color: var(--code-text);
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin: 10px 0 16px;
+    font-family: "JetBrains Mono", Consolas, monospace;
+    font-size: 12.5px;
+    line-height: 1.55;
+    overflow-x: auto;
+  }
+
+  .copy-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: rgba(255, 255, 255, 0.12);
+    color: #f8fafc;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 5px;
+    padding: 4px 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .copy-btn:hover { background: rgba(255, 255, 255, 0.22); }
+
+  /* Callout */
+  .callout {
+    border-left: 4px solid var(--emerald);
+    background: var(--emerald-soft);
+    padding: 14px 18px;
+    border-radius: 0 8px 8px 0;
+    margin: 14px 0;
+    font-size: 14px;
+  }
+
+  .callout.amber {
+    border-left-color: var(--amber);
+    background: var(--amber-soft);
+  }
+
+  /* Q&A Accordion */
+  .qa-item {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 10px;
+  }
+
+  .qa-q {
+    padding: 13px 16px;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    background: #ffffff;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .qa-q:hover { background: var(--surface-alt); }
+
+  .qa-a {
+    padding: 14px 16px;
+    border-top: 1px solid var(--border);
+    background: var(--primary-soft);
+    font-size: 14px;
+    display: none;
+  }
+
+  .qa-item.open .qa-a { display: block; }
+
+  @media (max-width: 980px) {
+    .sidebar { display: none; }
+    .main { margin-left: 0; padding: 20px; }
+    .kpi-grid, .compare-grid, .seq-steps { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="brand">
+    <span class="brand-badge">HCMUT • ĐATN Giai đoạn 1</span>
+    <h1>Adaptive AUTOSAR &amp; MPC Integration</h1>
+    <p>Tài liệu Kiến trúc &amp; Bàn giao Kỹ thuật</p>
+  </div>
+
+  <div class="nav-group-title">Nội dung chính</div>
+  <a href="#sec-overview" class="nav-link active"><span class="nav-num">1</span>Bức tranh Tổng thể &amp; SOA</a>
+  <a href="#sec-paio" class="nav-link"><span class="nav-num">2</span>Mô hình PAIO &amp; SOME/IP</a>
+  <a href="#sec-sync" class="nav-link"><span class="nav-num">3</span>Vòng lặp Khép kín 20 Hz</a>
+  <a href="#sec-adr" class="nav-link"><span class="nav-num">4</span>Nhật ký Tối ưu (ADR)</a>
+  <a href="#sec-runbook" class="nav-link"><span class="nav-num">5</span>Runbook &amp; Kết quả Telemetry</a>
+  <a href="#sec-qa" class="nav-link"><span class="nav-num">6</span>5 Câu hỏi Phản biện Nhóm</a>
+
+  <div class="sidebar-footer">
+    <div><strong>Đề tài:</strong> Trajectory Tracking MPC on Adaptive AUTOSAR</div>
+    <div><strong>GVHD:</strong> Thầy Nhân (HCMUT)</div>
+    <div><strong>Phụ trách AUTOSAR:</strong> Nguyễn Ngọc Quỳnh Nhi</div>
+    <div><strong>Phụ trách MPC &amp; CARLA:</strong> Phúc, Lê Công Vinh</div>
+  </div>
+</aside>
+
+<main class="main">
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-top">
+      <div>
+        <span class="hero-tag">Kiến trúc Hướng dịch vụ (SOA) • PopcornSAR PAIO/PARA • CARLA 0.9.15</span>
+        <h2>Tích hợp Bộ điều khiển Bám quỹ đạo MPC lên Nền tảng Adaptive AUTOSAR</h2>
+        <p>Tài liệu tổng kết toàn bộ kiến trúc chuyển đổi từ mô phỏng nguyên khối sang chuẩn AUTOSAR Adaptive Platform (R25-11), đặc tả gói tin SOME/IP, cơ chế đồng bộ thời gian thực 20 Hz và quy trình xuất dữ liệu thực nghiệm phục vụ báo cáo Giai đoạn 1.</p>
+      </div>
+    </div>
+    <div class="meta-grid">
+      <div class="meta-item">
+        <div class="meta-label">Adaptive Application</div>
+        <div class="meta-value">MpcControllerAppType (C++20)</div>
+      </div>
+      <div class="meta-item">
+        <div class="meta-label">Middleware &amp; Runtime</div>
+        <div class="meta-value">PopcornSAR PAIO / PARA (Docker)</div>
+      </div>
+      <div class="meta-item">
+        <div class="meta-label">Giao thức Truyền thông</div>
+        <div class="meta-value">SOME/IP + SD (UDP Big-Endian)</div>
+      </div>
+      <div class="meta-item">
+        <div class="meta-label">Môi trường Mô phỏng</div>
+        <div class="meta-value">CARLA 0.9.15 (DX11 • 20 Hz)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- KPI STRIP -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-title">Chu kỳ Điều khiển</div>
+      <div class="kpi-val">20 Hz (50 ms)</div>
+      <div class="kpi-sub">Đồng bộ cứng 1:1 với CARLA tick</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-title">Thời gian Giải QP-MPC</div>
+      <div class="kpi-val">0.61 – 2.78 ms</div>
+      <div class="kpi-sub">&lt; 6% quỹ thời gian chu kỳ 50 ms</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-title">Toàn tuyến Quỹ đạo</div>
+      <div class="kpi-val">~370 m</div>
+      <div class="kpi-sub">1,850 waypoints (59.2 KB / gói UDP)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-title">An toàn &amp; Tuân thủ làn</div>
+      <div class="kpi-val">d_yl ≥ 1.80 m</div>
+      <div class="kpi-sub">0 va chạm • 8 xe tĩnh + 1 xe động</div>
+    </div>
+  </div>
+
+  <!-- SECTION 1 -->
+  <section id="sec-overview">
+    <div class="sec-header">
+      <span class="sec-badge">PHẦN 1</span>
+      <h3>Bức tranh Tổng thể &amp; Bài toán Chuyển dịch Kiến trúc</h3>
+    </div>
+
+    <p>Mục tiêu cốt lõi của phần tích hợp Adaptive AUTOSAR là đưa lõi thuật toán điều khiển bám quỹ đạo MPC (do <strong>Phúc</strong> và <strong>Lê Công Vinh</strong> phát triển bằng C++20) từ một tiến trình độc lập giao tiếp qua socket TCP thô sang một <strong>Adaptive Application (AA)</strong> chuẩn hóa, quản lý vòng đời qua <code>ara::exec</code> và trao đổi dữ liệu hướng dịch vụ qua <code>ara::com</code> (SOME/IP).</p>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <h5><span>Kiến trúc Gốc (Monolithic TCP)</span> <span class="pill pill-amber">Trước tích hợp</span></h5>
+        <ul>
+          <li>Tiến trình <code>autonomous_core</code> kết nối trực tiếp tới <code>carla_bridge_server.py</code> qua một cổng TCP cố định (<code>20050</code>).</li>
+          <li>Dữ liệu trạng thái, vật cản và lệnh lái đóng gói chung một luồng tuần tự, phụ thuộc chặt vào địa chỉ IP/Port tĩnh.</li>
+          <li>Ứng dụng tự quản lý vòng lặp khởi tạo mà không có cơ chế giám sát trạng thái hệ thống (Execution/State Management).</li>
+        </ul>
+      </div>
+      <div class="compare-box highlight">
+        <h5><span>Kiến trúc Adaptive AUTOSAR (SOA)</span> <span class="pill pill-blue">Hiện tại (PARA)</span></h5>
+        <ul>
+          <li>Tách biệt hoàn toàn <code>MpcControllerAppType</code> khỏi môi trường mô phỏng thông qua 3 <strong>Service Interfaces</strong> độc lập.</li>
+          <li>Tự động khám phá dịch vụ động qua <strong>SOME/IP Service Discovery</strong> (<code>224.224.224.245:30490</code>) mà không hardcode địa chỉ.</li>
+          <li>Giữ nguyên 100% lõi toán học C++20 nhờ lớp bọc <strong>Adapter Pattern</strong> (<code>StubMpcController</code>).</li>
+        </ul>
+      </div>
+    </div>
+
+    <h4>Sơ đồ Kiến trúc Triển khai 3 Lớp (Nhấp vào từng khối để xem chi tiết kỹ thuật)</h4>
+    <div class="diagram-wrapper">
+      <div class="diagram-hint">💡 <strong>Tương tác:</strong> Nhấp chuột vào từng khối trong sơ đồ bên dưới để xem vai trò, cổng kết nối và định dạng dữ liệu của thành phần đó.</div>
+      <svg viewBox="0 0 980 340" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg">
+        <!-- Layer Backgrounds -->
+        <rect x="10" y="12" width="275" height="316" rx="10" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5"/>
+        <text x="147" y="36" text-anchor="middle" font-size="13" font-weight="700" fill="#1e3a8a">LỚP 1: WINDOWS HOST</text>
+
+        <rect x="315" y="12" width="315" height="316" rx="10" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5"/>
+        <text x="472" y="36" text-anchor="middle" font-size="13" font-weight="700" fill="#065f46">LỚP 2: DOCKER BRIDGE (WSL2)</text>
+
+        <rect x="660" y="12" width="310" height="316" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+        <text x="815" y="36" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">LỚP 3: PARA AUTOSAR RUNTIME</text>
+
+        <!-- Node 1: CARLA -->
+        <g class="arch-node" onclick="inspectNode('carla')">
+          <rect x="28" y="56" width="240" height="115" rx="8" fill="#1d4ed8"/>
+          <text x="148" y="82" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">CARLA Simulator 0.9.15</text>
+          <text x="148" y="103" text-anchor="middle" font-size="11.5" fill="#dbeafe">DirectX 11 • Quadro P1000 • 20 FPS</text>
+          <text x="148" y="123" text-anchor="middle" font-size="11.5" fill="#dbeafe">Ego: Tesla Model 3 + 9 Obstacles</text>
+          <text x="148" y="143" text-anchor="middle" font-size="11" fill="#93c5fd">TCP RPC Ports: 2000 – 2002</text>
+        </g>
+
+        <!-- Node 2: Scenario CSVs -->
+        <g class="arch-node" onclick="inspectNode('csv')">
+          <rect x="28" y="192" width="240" height="115" rx="8" fill="#ffffff" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="148" y="218" text-anchor="middle" font-size="13" font-weight="700" fill="#1e3a8a">Dữ liệu Kịch bản &amp; Telemetry</text>
+          <text x="148" y="238" text-anchor="middle" font-size="11.5" fill="#334155">reference_trajectory.csv (1,850 pts)</text>
+          <text x="148" y="256" text-anchor="middle" font-size="11.5" fill="#334155">opendrive_corridor_cache.csv</text>
+          <text x="148" y="274" text-anchor="middle" font-size="11.5" fill="#059669" font-weight="600">→ para_simulation_telemetry.csv</text>
+        </g>
+
+        <!-- Node 3: Python Bridge -->
+        <g class="arch-node" onclick="inspectNode('bridge')">
+          <rect x="335" y="56" width="275" height="145" rx="8" fill="#059669"/>
+          <text x="472" y="82" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">carla_someip_bridge.py</text>
+          <text x="472" y="103" text-anchor="middle" font-size="11.5" fill="#d1fae5">External ECU / Environment Simulator</text>
+          <text x="472" y="123" text-anchor="middle" font-size="11.5" fill="#ecfdf5">• SOME/IP-SD Offer (4096, 4098)</text>
+          <text x="472" y="141" text-anchor="middle" font-size="11.5" fill="#ecfdf5">• Subscribe ServiceId 4097</text>
+          <text x="472" y="159" text-anchor="middle" font-size="11.5" fill="#ecfdf5">• Static Obstacle &amp; Corridor Cache</text>
+          <text x="472" y="177" text-anchor="middle" font-size="11" fill="#a7f3d0">Synchronous Tick: dt = 0.05s (20 Hz)</text>
+        </g>
+
+        <!-- Node 4: SOME/IP Bus -->
+        <g class="arch-node" onclick="inspectNode('someip')">
+          <rect x="335" y="220" width="275" height="87" rx="8" fill="#0f172a"/>
+          <text x="472" y="245" text-anchor="middle" font-size="13" font-weight="700" fill="#38bdf8">SOME/IP &amp; SD Transport</text>
+          <text x="472" y="265" text-anchor="middle" font-size="11.5" fill="#e2e8f0">Multicast SD: 224.224.224.245:30490</text>
+          <text x="472" y="284" text-anchor="middle" font-size="11.5" fill="#94a3b8">Big-Endian Serialization (Network Order)</text>
+        </g>
+
+        <!-- Node 5: AA & Ports -->
+        <g class="arch-node" onclick="inspectNode('aa')">
+          <rect x="680" y="56" width="270" height="122" rx="8" fill="#1e293b"/>
+          <text x="815" y="80" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ffffff">MpcControllerAppType_Process</text>
+          <text x="815" y="100" text-anchor="middle" font-size="11" fill="#93c5fd">ara::exec (EM) + ara::log (DLT)</text>
+          <text x="815" y="120" text-anchor="middle" font-size="11.5" fill="#e2e8f0">RPort_VehicleMotion (ID 4096)</text>
+          <text x="815" y="138" text-anchor="middle" font-size="11.5" fill="#e2e8f0">RPort_Perception (ID 4098)</text>
+          <text x="815" y="156" text-anchor="middle" font-size="11.5" fill="#6ee7b7">PPort_VehicleControl (ID 4097, UDP 32000)</text>
+        </g>
+
+        <!-- Node 6: Stub + MPC Core -->
+        <g class="arch-node" onclick="inspectNode('mpc')">
+          <rect x="680" y="196" width="270" height="111" rx="8" fill="#ffffff" stroke="#0f172a" stroke-width="1.8"/>
+          <text x="815" y="220" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">StubMpcController (Adapter)</text>
+          <text x="815" y="239" text-anchor="middle" font-size="11.5" fill="#475569">std::mutex Snapshot + Thread Sync</text>
+          <line x1="696" y1="248" x2="934" y2="248" stroke="#cbd5e1" stroke-width="1"/>
+          <text x="815" y="266" text-anchor="middle" font-size="12" font-weight="700" fill="#1d4ed8">C++20 LinearizedMpcController</text>
+          <text x="815" y="284" text-anchor="middle" font-size="11" fill="#334155">OSQP Solver • YellowShield • SafetyGuard</text>
+        </g>
+
+        <!-- Arrows -->
+        <line x1="268" y1="112" x2="332" y2="112" stroke="#0284c7" stroke-width="2.5" marker-end="url(#arrow)"/>
+        <line x1="332" y1="132" x2="268" y2="132" stroke="#059669" stroke-width="2.5" marker-end="url(#arrow)"/>
+        <line x1="610" y1="120" x2="677" y2="120" stroke="#0284c7" stroke-width="2.5" marker-end="url(#arrow)"/>
+        <line x1="677" y1="145" x2="610" y2="145" stroke="#059669" stroke-width="2.5" marker-end="url(#arrow)"/>
+        <line x1="815" y1="178" x2="815" y2="194" stroke="#0f172a" stroke-width="2"/>
+
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#0284c7"/>
+          </marker>
+        </defs>
+      </svg>
+
+      <div id="node-inspector" class="inspector-panel">
+        <strong>CARLA Simulator 0.9.15:</strong> Chạy trên Windows với cờ <code>-dx11 -prefernvidia -fps=20</code> trên GPU NVIDIA Quadro P1000. Ở chế độ Synchronous Mode (<code>fixed_delta_seconds = 0.05</code>), CARLA chỉ bước sang khung hình vật lý tiếp theo khi nhận lệnh <code>world.tick()</code> từ Bridge.
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 2 -->
+  <section id="sec-paio">
+    <div class="sec-header">
+      <span class="sec-badge">PHẦN 2</span>
+      <h3>Thiết kế Mô hình trên PopcornSAR PAIO &amp; Đặc tả SOME/IP</h3>
+    </div>
+
+    <p>Trên công cụ <strong>PopcornSAR PAIO</strong>, kiến trúc truyền thông được mô hình hóa dưới dạng các tệp ARXML chuẩn AUTOSAR R25-11 và biên dịch bằng bộ sinh mã <strong>PARA</strong> thành các lớp Proxy/Skeleton C++. Hệ thống sử dụng 3 giao diện dịch vụ (Service Interfaces) phân tách rõ ràng theo miền chức năng:</p>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="openTab(event, 'tab-4096')">ServiceId 4096: VehicleState</button>
+      <button class="tab-btn" onclick="openTab(event, 'tab-4098')">ServiceId 4098: Perception</button>
+      <button class="tab-btn" onclick="openTab(event, 'tab-4097')">ServiceId 4097: VehicleControl</button>
+      <button class="tab-btn" onclick="openTab(event, 'tab-manifest')">Manifest &amp; Execution (ara::exec)</button>
+    </div>
+
+    <div id="tab-4096" class="tab-content active">
+      <p><strong>Port trên AA:</strong> <code>RPort_VehicleMotion</code> (Required Port — MPC đóng vai trò Client/Subscriber, CARLA Bridge đóng vai trò Server/Provider).</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Event Name</th>
+              <th>Event ID</th>
+              <th>Tần suất</th>
+              <th>Cấu trúc Payload (Big-Endian)</th>
+              <th>Kích thước</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>VehicleStateEvent</code></td>
+              <td><code>0x8001</code> (1)</td>
+              <td>20 Hz (mỗi 50 ms)</td>
+              <td><code>&gt;dddd</code>: <code>x</code> (m), <code>y</code> (m), <code>yaw_rad</code> (rad), <code>v_ms</code> (m/s)</td>
+              <td>32 bytes</td>
+            </tr>
+            <tr>
+              <td><code>TrajectoryEvent</code></td>
+              <td><code>0x8002</code> (2)</td>
+              <td>Mỗi 5s (tick % 100)</td>
+              <td><code>&gt;I</code> (byte_len) + <code>N × (&gt;dddd)</code>: <code>x, y, theta_rad, v_ref</code> (N = 1,850 điểm)</td>
+              <td>59,204 bytes</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="tab-4098" class="tab-content">
+      <p><strong>Port trên AA:</strong> <code>RPort_Perception</code> (Required Port — nhận dữ liệu vật cản xung quanh và biên hành lang đường OpenDRIVE).</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Event Name</th>
+              <th>Event ID</th>
+              <th>Tần suất</th>
+              <th>Cấu trúc Payload (Big-Endian)</th>
+              <th>Kích thước</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>ObstaclesEvent</code></td>
+              <td><code>0x8001</code> (1)</td>
+              <td>20 Hz (bán kính &lt; 38 m)</td>
+              <td><code>&gt;I</code> (byte_len) + <code>K × (&gt;iddddddddB)</code>: <code>id, x, y, z, yaw, ext_x, ext_y, vx, vy, is_veh</code></td>
+              <td>4 + 69×K bytes</td>
+            </tr>
+            <tr>
+              <td><code>CorridorEvent</code></td>
+              <td><code>0x8002</code> (2)</td>
+              <td>20 Hz (mỗi 50 ms)</td>
+              <td><code>&gt;ddBB</code>: <code>map_road_min</code> (m), <code>map_road_max</code> (m), <code>is_yellow_solid</code>, <code>is_junction</code></td>
+              <td>18 bytes</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="tab-4097" class="tab-content">
+      <p><strong>Port trên AA:</strong> <code>PPort_VehicleControl</code> (Provided Port — MPC đóng vai trò Server/Publisher tại cổng <code>UDP 32000</code>, CARLA Bridge đăng ký nhận lệnh chấp hành).</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Event Name</th>
+              <th>Event ID</th>
+              <th>Tần suất</th>
+              <th>Cấu trúc Payload (Big-Endian)</th>
+              <th>Kích thước</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>VehicleControlEvent</code></td>
+              <td><code>0x8001</code> (1)</td>
+              <td>20 Hz (sau khi giải QP)</td>
+              <td><code>&gt;ff</code>: <code>steering_angle</code> (float32, rad), <code>acceleration</code> (float32, m/s²)</td>
+              <td>8 bytes</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout">
+        <strong>Ánh xạ chấp hành (Actuation Mapping):</strong> Tại phía Bridge, <code>ActuatorMapper::step()</code> chuyển đổi cặp giá trị vật lý <code>(steering_angle, acceleration)</code> sang tín hiệu điều khiển chuẩn của CARLA <code>carla.VehicleControl(throttle, brake, steer)</code> có bù động học và giới hạn góc lái tối đa của Tesla Model 3.
+      </div>
+    </div>
+
+    <div id="tab-manifest" class="tab-content">
+      <ul>
+        <li><strong>Execution Management (<code>ara::exec</code>):</strong> Khi chạy <code>/opt/para_run/para-exec.sh</code>, Execution Manager (EM) nạp <em>Execution Manifest</em>, khởi chạy tiến trình <code>MpcControllerAppType_Process</code> và chờ ứng dụng báo cáo trạng thái <code>ExecutionState::kRunning</code> qua IPC.</li>
+        <li><strong>Service Instance Manifest &amp; SOME/IP-SD:</strong> Cấu hình nhóm multicast <code>224.224.224.245:30490</code>. Ngay khi khởi động, <code>PPort_VehicleControl</code> phát gói <code>OfferService(4097)</code>, đồng thời <code>RPort_VehicleMotion</code> và <code>RPort_Perception</code> kích hoạt <code>StartFindService(4096 / 4098)</code> và tự động gửi <code>SubscribeEventgroup</code> ngay khi nhận được bản tin Offer từ CARLA Bridge.</li>
+        <li><strong>An toàn khi khởi động lệch pha (Fail-Safe Startup):</strong> Nếu <code>MpcControllerAppType</code> chạy trước CARLA Bridge vài giây, cờ <code>motion=0, perc=0</code> giữ lệnh xuất ra ở mức an toàn tuyệt đối (<code>steer=0, accel=0</code>) cho đến khi cả 4 sự kiện hoàn tất bắt tay Subscribe.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- SECTION 3 -->
+  <section id="sec-sync">
+    <div class="sec-header">
+      <span class="sec-badge">PHẦN 3</span>
+      <h3>Cơ chế Đồng bộ Vòng lặp Khép kín 20 Hz (50 ms)</h3>
+    </div>
+
+    <p>Trong một chu kỳ điều khiển <strong>50 ms (20 Hz)</strong>, hệ thống phối hợp giữa các luồng sự kiện bất đồng bộ của middleware <code>ara::com</code> và luồng tính toán thời gian thực của <code>MpcControllerAppType</code>. Nhấp vào từng bước dưới đây để theo dõi luồng xử lý chi tiết:</p>
+
+    <div class="seq-steps">
+      <div class="seq-step-btn active" onclick="selectSeq(0)">
+        <div class="step-num">Bước 1</div>
+        <div class="step-name">SD Handshake</div>
+      </div>
+      <div class="seq-step-btn" onclick="selectSeq(1)">
+        <div class="step-num">Bước 2</div>
+        <div class="step-name">Tx Sensor/Map</div>
+      </div>
+      <div class="seq-step-btn" onclick="selectSeq(2)">
+        <div class="step-num">Bước 3</div>
+        <div class="step-name">ara::com Rx</div>
+      </div>
+      <div class="seq-step-btn" onclick="selectSeq(3)">
+        <div class="step-num">Bước 4</div>
+        <div class="step-name">QP-MPC Solve</div>
+      </div>
+      <div class="seq-step-btn" onclick="selectSeq(4)">
+        <div class="step-num">Bước 5</div>
+        <div class="step-name">Tx Control</div>
+      </div>
+      <div class="seq-step-btn" onclick="selectSeq(5)">
+        <div class="step-num">Bước 6</div>
+        <div class="step-name">CARLA Tick</div>
+      </div>
+    </div>
+
+    <div id="seq-detail" class="seq-detail-card">
+      <strong>Bước 1 — Khám phá &amp; Đăng ký Dịch vụ (SOME/IP-SD):</strong><br>
+      <code>carla_someip_bridge.py</code> phát gói multicast <code>OfferService</code> cho <code>ServiceId=4096</code> và <code>4098</code> mỗi giây, đồng thời gửi <code>SubscribeEventgroup</code> tới cổng <code>UDP 32000</code> của <code>ServiceId=4097</code>. Phía PARA tự động phản hồi <code>SubscribeEventgroupAck</code> và kích hoạt các callback <code>SetReceiveHandler</code>.
+    </div>
+  </section>
+
+  <!-- SECTION 4 -->
+  <section id="sec-adr">
+    <div class="sec-header">
+      <span class="sec-badge">PHẦN 4</span>
+      <h3>Nhật ký Các Quyết định Kỹ thuật &amp; Tối ưu Hiệu năng (ADR)</h3>
+    </div>
+
+    <p>Trong quá trình tích hợp thực tế trên môi trường Windows + Docker (WSL2) với GPU NVIDIA Quadro P1000, 4 nút thắt kỹ thuật quan trọng đã được phát hiện và xử lý triệt để. Nhấp vào từng thẻ để xem phân tích nguyên nhân gốc rễ và giải pháp:</p>
+
+    <div class="adr-card open">
+      <div class="adr-header" onclick="toggleAdr(this)">
+        <span><span class="adr-tag">ADR-01</span>Xử lý giới hạn gói tin IPv4 UDP 64 KB &amp; Ngăn reset chỉ số s_ego</span>
+        <span>▼</span>
+      </div>
+      <div class="adr-body">
+        <p><strong>Vấn đề:</strong> Quỹ đạo tham chiếu đầy đủ gồm <code>3,699 waypoints</code> (bước 0.1 m) tương đương <code>118,372 bytes</code>, vượt quá giới hạn tối đa của một datagram UDP IPv4 (<code>65,507 bytes</code>). Khi thử nghiệm phương án dịch cửa sổ trượt 1,400 điểm giữa chừng, hàm <code>StubMpcController::UpdateReferenceTrajectory()</code> đặt lại <code>current_idx = 0</code>, tính lại <code>s_ego</code> từ đầu và gọi <code>obstacle_detector.clear_memory()</code>, khiến xe mất dấu vật cản ngay tại khúc cua.</p>
+        <p><strong>Giải pháp:</strong> Lấy mẫu đều <code>[::2]</code> trên quỹ đạo gốc xuống còn <strong>1,850 waypoints</strong> (khoảng cách 0.2 m/điểm, kích thước gói <strong>59,204 bytes &lt; 65,507 bytes</strong>) và giữ cố định toàn tuyến trong một gói duy nhất. Nhờ đó <code>s_ego</code> tăng đơn điệu từ <code>0 m</code> đến <code>~370 m</code> mà không bao giờ bị reset bộ nhớ vật cản.</p>
+      </div>
+    </div>
+
+    <div class="adr-card">
+      <div class="adr-header" onclick="toggleAdr(this)">
+        <span><span class="adr-tag">ADR-02</span>Tách biệt mã sinh PARA và thuật toán C++20 bằng Adapter Pattern</span>
+        <span>▼</span>
+      </div>
+      <div class="adr-body">
+        <p><strong>Vấn đề:</strong> Mã nguồn sinh tự động từ PopcornSAR PAIO chứa nhiều boilerplate của <code>ara::com</code> và <code>ara::core::Vector</code>, trong khi thư viện thuật toán của Phúc &amp; Vinh dùng <code>std::vector</code> và cấu trúc dữ liệu C++20 thuần túy.</p>
+        <p><strong>Giải pháp:</strong> Xây dựng lớp trung gian <code>StubMpcController</code> (sử dụng PIMPL idiom + <code>std::mutex</code>). Các callback của <code>RPort_VehicleMotion</code> và <code>RPort_Perception</code> chỉ chuyển đổi kiểu dữ liệu và cập nhật bộ đệm an toàn luồng, giữ nguyên 100% các tệp trong <code>/workspace/mpc_upstream/libs/</code> để nhóm có thể cập nhật trọng số MPC bất kỳ lúc nào mà không ảnh hưởng tới cấu hình PAIO.</p>
+      </div>
+    </div>
+
+    <div class="adr-card">
+      <div class="adr-header" onclick="toggleAdr(this)">
+        <span><span class="adr-tag">ADR-03</span>Tiền xử lý hành lang OpenDRIVE &amp; Giảm 85% lượt gọi RPC qua WSL2</span>
+        <span>▼</span>
+      </div>
+      <div class="adr-body">
+        <p><strong>Vấn đề:</strong> Trên Windows, Docker chạy trong máy ảo WSL2 nên mỗi lệnh gọi RPC sang CARLA (<code>get_waypoint()</code>, <code>get_transform()</code>) phải đi qua cầu mạng ảo <code>host.docker.internal</code>. Gọi 22 lượt RPC mỗi chu kỳ 50 ms gây trễ mạng và giựt khung hình, đồng thời file <code>opendrive_corridor_cache.csv</code> cũ không khớp số điểm của tuyến đường dài mới.</p>
+        <p><strong>Giải pháp:</strong> Tại bước khởi tạo <code>_precompute_opendrive_corridor()</code>, Bridge tính sẵn toàn bộ bảng biên làn <code>(road_min, road_max, is_yellow_solid, is_junction)</code> cho 1,850 waypoints, ghi đè chuẩn xác ra <code>opendrive_corridor_cache.csv</code>, và lưu tĩnh tọa độ 8 vật cản đỗ cố định. Vòng lặp 20 Hz chỉ còn truy vấn vị trí xe Ego và 1 xe di động.</p>
+      </div>
+    </div>
+
+    <div class="adr-card">
+      <div class="adr-header" onclick="toggleAdr(this)">
+        <span><span class="adr-tag">ADR-04</span>Ổn định đồ họa DirectX 11 trên Quadro P1000 &amp; Đồng bộ khung hình 20 FPS</span>
+        <span>▼</span>
+      </div>
+      <div class="adr-body">
+        <p><strong>Vấn đề:</strong> Khởi chạy CARLA mặc định trên Windows 11 gây lỗi <code>Crash in runnable thread RHIThread</code> do xung đột DirectX 12 / card đồ họa kép (Intel UHD 630 vs. NVIDIA Quadro P1000). Ngoài ra, chạy hiển thị ở 30 FPS trong khi vật lý khóa ở 20 Hz tạo ra hiện tượng lệch nhịp 3:2.</p>
+        <p><strong>Giải pháp:</strong> Ép buộc chạy DirectX 11 trên GPU rời bằng cờ <code>-dx11 -prefernvidia</code>, khóa khung hình <code>-fps=20</code> khớp 1:1 với <code>fixed_delta_seconds = 0.05</code>, và áp dụng bộ lọc làm mượt camera bám đuôi (<code>alpha = 0.28</code>).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 5 -->
+  <section id="sec-runbook">
+    <div class="sec-header">
+      <span class="sec-badge">PHẦN 5</span>
+      <h3>Hướng dẫn Vận hành (Runbook) &amp; Đánh giá Dữ liệu Telemetry</h3>
+    </div>
+
+    <h4>Quy trình 3 Bước Khởi chạy Mô phỏng Khép kín</h4>
+
+    <p><strong>Bước 1 — Mở CARLA Simulator trên Windows PowerShell:</strong></p>
+    <div class="code-block">
+      <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      <pre>C:\DownloadedApp\CARLA\CARLA_0.9.15\WindowsNoEditor\CarlaUE4.exe -windowed -ResX=1280 -ResY=720 -fps=20 -dx11 -prefernvidia</pre>
+    </div>
+
+    <p><strong>Bước 2 — Tab PowerShell 1: Khởi chạy PARA Adaptive AUTOSAR Runtime (EM + MPC App):</strong></p>
+    <div class="code-block">
+      <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      <pre>docker exec -it -w /opt/para_run 0fbdcda6a7d1 bash -c "/opt/para_run/para-exec.sh"</pre>
+    </div>
+
+    <p><strong>Bước 3 — Tab PowerShell 2: Khởi chạy CARLA SOME/IP Bridge &amp; Xuất Telemetry CSV:</strong></p>
+    <div class="code-block">
+      <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      <pre>docker exec -it -w /workspace 0fbdcda6a7d1 /opt/carla_venv/bin/python /workspace/carla_someip_bridge.py</pre>
+    </div>
+
+    <p><strong>Bước 4 — Trích xuất file <code>para_simulation_telemetry.csv</code> về Windows để vẽ biểu đồ:</strong> (sau khi xe dừng tại đích và nhấn <code>Ctrl + C</code> ở Tab 2 trước, Tab 1 sau)</p>
+    <div class="code-block">
+      <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      <pre>docker cp 0fbdcda6a7d1:/workspace/para_simulation_telemetry.csv "C:\Users\SigmaWolf\Documents\HCMUT\HK261\DoAnGD1\Carla-Autonomous-MPC\para_simulation_telemetry.csv"</pre>
+    </div>
+
+    <h4>Kết quả Kiểm chứng Thực nghiệm trên Toàn tuyến (~370 m)</h4>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Mốc Hành trình</th>
+            <th>Tọa độ / Vị trí s</th>
+            <th>Hành vi Quyết định của MPC</th>
+            <th>Thông số Ghi nhận</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>1. Xuất phát &amp; Bắt tay SD</strong></td>
+            <td><code>(53.37, 134.15)</code> • <code>s = 0 m</code></td>
+            <td>Đăng ký đủ 4 sự kiện SOME/IP, nạp 1,850 điểm hành lang OpenDRIVE</td>
+            <td><code>solve_ms ≈ 0.70 ms</code></td>
+          </tr>
+          <tr>
+            <td><strong>2. Vật cản tĩnh #1</strong></td>
+            <td><code>s_obs = 50.9 m</code></td>
+            <td>Kích hoạt <code>BYPASS_PHẢI (Target d = +2.84 m)</code>, quỹ đạo S-Curve êm</td>
+            <td><code>d_yl ≥ 1.80 m</code> (an toàn vạch vàng)</td>
+          </tr>
+          <tr>
+            <td><strong>3. Vật cản di động cắt ngang</strong></td>
+            <td><code>s_obs = 99.9 m</code></td>
+            <td>Chuyển sang <code>ROADBLOCK_STOP</code>, phanh dừng tại <code>(-28.99, 133.73)</code> chờ xe qua</td>
+            <td><code>v_ego = 0.00 m/s</code>, <code>emg = 0</code></td>
+          </tr>
+          <tr>
+            <td><strong>4. Cụm vật cản hướng Nam</strong></td>
+            <td><code>s_obs = 219.1 – 267.2 m</code></td>
+            <td>Chuyển sang <code>BYPASS_TRÁI (Target d = -3.00 m)</code> bám hành lang <code>[-3.95; +0.45]</code></td>
+            <td><code>solve_ms = 0.71 – 2.19 ms</code></td>
+          </tr>
+          <tr>
+            <td><strong>5. Về đích &amp; Dừng hẳn</strong></td>
+            <td><code>(-51.95, 117.96)</code> • <code>s ≈ 370 m</code></td>
+            <td>Hoàn tất 1,850 waypoints, kích hoạt phanh giữ vị trí đích</td>
+            <td><code>accel = -4.10 m/s²</code>, <code>v = 0.00 m/s</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- SECTION 6 -->
+  <section id="sec-qa">
+    <div class="sec-header">
+      <span class="sec-badge">PHẦN 6</span>
+      <h3>5 Câu hỏi Phản biện Kỹ thuật (Tự kiểm tra &amp; Thống nhất Nhóm)</h3>
+    </div>
+
+    <div class="qa-item open">
+      <div class="qa-q" onclick="toggleQa(this)">
+        <span>1. Tại sao không dùng Shared Memory (IPC) giữa CARLA Bridge và MPC App mà phải dùng SOME/IP qua UDP?</span>
+        <span>+</span>
+      </div>
+      <div class="qa-a">
+        Vì trong kiến trúc thực tế trên xe tự hành (SDV), bộ mô phỏng môi trường vật lý (CARLA) đóng vai trò là các ECU cảm biến và cơ cấu chấp hành bên ngoài bộ điều khiển trung tâm (HPC/Zonal Controller). Sử dụng <strong>SOME/IP qua Ethernet/UDP</strong> mô phỏng đúng chuẩn truyền thông liên ECU của Adaptive AUTOSAR, cho phép tách rời hoàn toàn nút mô phỏng khỏi nút chạy ứng dụng điều khiển.
+      </div>
+    </div>
+
+    <div class="qa-item">
+      <div class="qa-q" onclick="toggleQa(this)">
+        <span>2. Điều gì ngăn xung đột dữ liệu khi luồng nhận gói tin SOME/IP cập nhật trạng thái xe đúng lúc luồng 20 Hz đang giải QP?</span>
+        <span>+</span>
+      </div>
+      <div class="qa-a">
+        Trong <code>StubMpcController</code>, mọi vùng dữ liệu nhận từ callback bất đồng bộ của <code>ara::com</code> (<code>m_latestState</code>, <code>m_latestObstacles</code>, <code>m_latestCorridor</code>) đều được bảo vệ bằng <code>std::lock_guard&lt;std::mutex&gt;</code>. Ở đầu mỗi chu kỳ 50 ms, luồng điều khiển chỉ khóa mutex trong vài micro-giây để sao chép bản chụp (snapshot) dữ liệu cục bộ, sau đó mở khóa ngay trước khi chạy bộ giải QP-MPC.
+      </div>
+    </div>
+
+    <div class="qa-item">
+      <div class="qa-q" onclick="toggleQa(this)">
+        <span>3. Tại sao phải tạo lớp StubMpcController thay vì gọi thẳng LinearizedMpcController trong MpcControllerAppType?</span>
+        <span>+</span>
+      </div>
+      <div class="qa-a">
+        Áp dụng mẫu thiết kế <strong>Adapter Pattern</strong> giúp cô lập hoàn toàn mã nguồn sinh tự động của PopcornSAR PAIO/PARA khỏi thư viện lõi toán học C++20 của nhóm (<code>/workspace/mpc_upstream</code>). Nhờ đó, Phúc và Vinh có thể tinh chỉnh trọng số <code>mpc_weights.yaml</code> hoặc cập nhật thuật toán tránh vật cản mà không làm thay đổi cấu hình ARXML hay giao diện Port của AUTOSAR.
+      </div>
+    </div>
+
+    <div class="qa-item">
+      <div class="qa-q" onclick="toggleQa(this)">
+        <span>4. Nếu carla_someip_bridge.py khởi động sau MpcControllerAppType 10 giây thì hệ thống xử lý thế nào?</span>
+        <span>+</span>
+      </div>
+      <div class="qa-a">
+        Nhờ cơ chế khám phá dịch vụ động <strong>SOME/IP-SD</strong>, <code>RPort_VehicleMotion</code> và <code>RPort_Perception</code> duy trì trạng thái lắng nghe <code>StartFindService</code> liên tục trong khi vòng lặp 20 Hz giữ lệnh chấp hành an toàn (<code>steer = 0, accel = 0</code>). Ngay khi Bridge bật lên và phát gói <code>OfferService</code>, PARA tự động thực hiện bắt tay <code>SubscribeEventgroup</code> và bắt đầu điều khiển xe sau chưa đầy 1 giây.
+      </div>
+    </div>
+
+    <div class="qa-item">
+      <div class="qa-q" onclick="toggleQa(this)">
+        <span>5. Căn cứ định lượng nào chứng minh hệ thống đạt chuẩn thời gian thực mềm (Soft Real-Time) ở 20 Hz?</span>
+        <span>+</span>
+      </div>
+      <div class="qa-a">
+        Chu kỳ điều khiển của hệ thống là <strong>50 ms (20 Hz)</strong>. Dữ liệu đo thực tế từ <code>MpcControllerAppType</code> cho thấy tổng thời gian giải bài toán tối ưu bậc hai (QP-MPC) chỉ dao động từ <strong>0.61 ms đến 2.78 ms</strong> (chiếm <strong>&lt; 6%</strong> quỹ thời gian chu kỳ), đảm bảo luôn xuất lệnh điều khiển kịp thời trước deadline của từng tick vật lý.
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+  const nodeDetails = {
+    carla: "<strong>CARLA Simulator 0.9.15:</strong> Chạy trên Windows với cờ <code>-dx11 -prefernvidia -fps=20</code> trên GPU NVIDIA Quadro P1000. Ở chế độ Synchronous Mode (<code>fixed_delta_seconds = 0.05</code>), CARLA chỉ bước sang khung hình vật lý tiếp theo khi nhận lệnh <code>world.tick()</code> từ Bridge.",
+    csv: "<strong>Dữ liệu Kịch bản &amp; Telemetry:</strong> Nạp quỹ đạo 3,699 điểm (rút gọn <code>[::2]</code> thành 1,850 điểm), 8 vật cản tĩnh và 1 vật cản di động. Cuối phiên chạy, Bridge xuất toàn bộ chuỗi sai số <code>lat_err</code>, <code>head_err</code>, vận tốc và gia tốc ra <code>para_simulation_telemetry.csv</code>.",
+    bridge: "<strong>carla_someip_bridge.py:</strong> Đóng vai trò External ECU mô phỏng cảm biến &amp; cơ cấu chấp hành. Tự động phản hồi gói SOME/IP-SD, lưu cache tọa độ 8 vật cản tĩnh và hành lang OpenDRIVE để cắt giảm 85% lượt gọi RPC qua cầu mạng ảo WSL2.",
+    someip: "<strong>SOME/IP &amp; Service Discovery:</strong> Giao tiếp chuẩn AUTOSAR trên nền UDP. Multicast SD chạy tại <code>224.224.224.245:30490</code>; dữ liệu sự kiện đóng gói chuẩn Big-Endian (Network Byte Order) cho 3 Service ID: 4096, 4097 và 4098.",
+    aa: "<strong>MpcControllerAppType_Process:</strong> Tiến trình Adaptive Application được quản lý vòng đời bởi Execution Management (<code>ara::exec</code>), giao tiếp qua 2 Required Ports (4096, 4098) và 1 Provided Port (4097 tại cổng UDP 32000).",
+    mpc: "<strong>StubMpcController &amp; C++20 MPC Core:</strong> Lớp Adapter sử dụng <code>std::mutex</code> để đồng bộ dữ liệu bất đồng bộ từ <code>ara::com</code> vào vòng lặp 20 Hz, gọi bộ giải QP-MPC (OSQP), bộ phát hiện vật cản Frenet OBB và lớp chắn an toàn vạch vàng."
+  };
+
+  function inspectNode(key) {
+    document.getElementById("node-inspector").innerHTML = nodeDetails[key];
+  }
+
+  function openTab(evt, tabId) {
+    document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
+    document.querySelectorAll(".tab-btn").forEach(btn => btn.classList.remove("active"));
+    document.getElementById(tabId).classList.add("active");
+    evt.currentTarget.classList.add("active");
+  }
+
+  const seqDetails = [
+    "<strong>Bước 1 — Khám phá &amp; Đăng ký Dịch vụ (SOME/IP-SD):</strong><br><code>carla_someip_bridge.py</code> phát gói multicast <code>OfferService</code> cho <code>ServiceId=4096</code> và <code>4098</code> mỗi giây, đồng thời gửi <code>SubscribeEventgroup</code> tới cổng <code>UDP 32000</code> của <code>ServiceId=4097</code>. Phía PARA tự động phản hồi <code>SubscribeEventgroupAck</code> và kích hoạt các callback <code>SetReceiveHandler</code>.",
+    "<strong>Bước 2 — Phát dữ liệu Cảm biến &amp; Hành lang OpenDRIVE (20 Hz):</strong><br>Tại mỗi tick (50 ms), Bridge đọc vị trí xe Ego, cập nhật vị trí xe di động và đóng gói 3 bản tin SOME/IP Big-Endian gửi sang PARA: <code>VehicleStateEvent (0x8001)</code>, <code>ObstaclesEvent (0x8001)</code> và <code>CorridorEvent (0x8002)</code>.",
+    "<strong>Bước 3 — Nhận Bất đồng bộ qua ara::com &amp; Khóa Mutex:</strong><br>Các hàm <code>PollEvents()</code> trong <code>RPort_VehicleMotion</code> và <code>RPort_Perception</code> giải tuần tự hóa sample và gọi <code>StubMpcController::Update*()</code>, cập nhật bộ đệm trạng thái dưới sự bảo vệ của <code>std::lock_guard&lt;std::mutex&gt;</code>.",
+    "<strong>Bước 4 — Giải Bài toán Tối ưu QP-MPC (0.61 – 2.78 ms):</strong><br>Luồng chính 20 Hz của <code>MpcControllerAppType</code> lấy bản chụp trạng thái, chiếu tọa độ xe lên hệ quy chiếu Frenet, kiểm tra rào chắn vạch vàng (<code>YellowLineDetector</code>), lập kế hoạch né S-Curve và giải bài toán QP bằng OSQP.",
+    "<strong>Bước 5 — Phát Lệnh Chấp hành qua PPort_VehicleControl:</strong><br>Kết quả <code>(steering_angle, acceleration)</code> được gửi qua <code>VehicleControlEvent (ServiceId=4097, EventId=0x8001)</code> từ cổng UDP 32000 về luồng <code>_listen_data()</code> của Bridge.",
+    "<strong>Bước 6 — Áp đặt Điều khiển &amp; Bước Vật lý CARLA (world.tick):</strong><br><code>ActuatorMapper</code> quy đổi góc lái và gia tốc thành <code>carla.VehicleControl(throttle, brake, steer)</code>, áp đặt lên Tesla Model 3, cập nhật camera mượt và gọi <code>self.world.tick()</code> để chốt chu kỳ 50 ms."
+  ];
+
+  function selectSeq(idx) {
+    document.querySelectorAll(".seq-step-btn").forEach((btn, i) => {
+      btn.classList.toggle("active", i === idx);
+    });
+    document.getElementById("seq-detail").innerHTML = seqDetails[idx];
+  }
+
+  function toggleAdr(headerEl) {
+    headerEl.parentElement.classList.toggle("open");
+  }
+
+  function toggleQa(qEl) {
+    qEl.parentElement.classList.toggle("open");
+  }
+
+  function copyCode(btn) {
+    const text = btn.nextElementSibling.innerText;
+    navigator.clipboard.writeText(text).then(() => {
+      const old = btn.innerText;
+      btn.innerText = "Copied!";
+      setTimeout(() => { btn.innerText = old; }, 1500);
+    });
+  }
+
+  // Highlight active sidebar link on scroll
+  const sections = document.querySelectorAll("section");
+  const navLinks = document.querySelectorAll(".nav-link");
+  window.addEventListener("scroll", () => {
+    let current = "";
+    sections.forEach(sec => {
+      if (window.scrollY >= sec.offsetTop - 90) {
+        current = sec.getAttribute("id");
+      }
+    });
+    navLinks.forEach(link => {
+      link.classList.toggle("active", link.getAttribute("href") === "#" + current);
+    });
+  });
+</script>
+</body>
+</html>

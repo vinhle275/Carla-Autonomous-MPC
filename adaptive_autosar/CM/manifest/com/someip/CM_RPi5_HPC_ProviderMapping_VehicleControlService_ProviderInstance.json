@@ -1,0 +1,54 @@
+{
+    "generation-by" : "PARA, PopcornSAR",
+    "autosar-version" : "R25-11",
+    "manifest-type" : "service-instance-to-machine-manifest",
+    "service-protocol" : "someip",
+    "connector" : "RPi5_EthConnector",
+    "unicast-address" : "192.168.1.50",
+    "tcp-port" : "0",
+    "udp-port" : "32000",
+    "skeletons" : [
+        {
+            "service-instance-name" : "VehicleControlService_ProviderInstance",
+            "service-id" : "4097",
+            "instance-id" : "1",
+            "major-version" : "1",
+            "minor-version" : "0",
+            "load-balancing-priority" : "undefined",
+            "load-balancing-weight" : "undefined",
+            "configuration-options" : [
+            ],
+            "sd-server-timing" : {
+                "initial-delay-min" : "0.01",
+                "initial-delay-max" : "0.1",
+                "repetition-base" : "0.2",
+                "repetition-max" : "3",
+                "offer-cyclic" : "0.5",
+                "ttl" : "16777215",
+                "req-resp-delay-min" : "0.0",
+                "req-resp-delay-max" : "0.0"
+            },
+            "eventgroups" : [
+                {
+                    "eventgroup-id" : "1",
+                    "events" : ["1"],
+                    "threshold" : "0",
+                    "multicast-address" : "undefined",
+                    "multicast-udp-port" : "0",
+                    "req-resp-delay-min" : "0.0",
+                    "req-resp-delay-max" : "0.0"
+                }
+            ],
+            "e2e-event-protection-props" : [
+            ],
+            "e2e-method-protection-props" : [
+            ]
+        }
+    ],
+    "proxies" : [
+    ],
+    "secure-com-props-for-tcp" : [
+    ],
+    "secure-com-props-for-udp" : [
+    ]
+}

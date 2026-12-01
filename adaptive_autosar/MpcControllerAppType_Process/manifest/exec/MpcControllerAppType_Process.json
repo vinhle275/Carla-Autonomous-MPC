@@ -1,0 +1,44 @@
+{
+    "generation-by" : "PARA, PopcornSAR",
+    "autosar-version" : "R25-11",
+    "manifest-type" : "execution-manifest",
+    "process-name" : "MpcControllerAppType_Process",
+    "executable" : "MpcControllerAppType",
+    "executable-version" : "1.0.0",
+    "reporting-behavior" : "report",
+    "num-of-restart-attempts" : "0",
+    "functional-cluster-affiliation" : "none",
+    "startup-config" : {
+        "policy" : "other",
+        "priority" : "0",
+        "program-argument" : "",
+        "startup-timeout" : "5.0",
+        "termination-timeout" : "1.0",
+        "termination-behavior" : "not-self-terminating",
+        "environment-variables" : [
+        ]
+    },
+    "resource-group" : {
+        "resource-group-name" : "undefined",
+        "cpu-usage" : "undefined",
+        "mem-usage" : "undefined"
+    },
+    "state-dependencies" : [
+        {
+            "function-group" : "MachineFG",
+            "state" : "Startup"
+        }
+    ],
+    "execution-dependencies" : [
+    ],
+    "dlt-application" : {
+        "id" : "MPC_",
+        "description" : "MPC Trajectory Tracking Adaptive Application",
+        "log-mode" : "console",
+        "default-log-level" : "debug"
+    },
+    "core-affinity" : [
+    ],
+    "allowed-persistencies" : [
+    ]
+}

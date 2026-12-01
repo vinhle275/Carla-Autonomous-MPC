@@ -1,0 +1,11 @@
+{
+    "generation-by" : "PARA, PopcornSAR",
+    "autosar-version" : "R25-11",
+    "manifest-type" : "machine-manifest",
+    "machine-name" : "RPi5_HPC",
+    "trusted-platform-executable-launch-behavior" : "no-trusted-platform-support",
+    "default-application-timeout" : "undefined",
+    "environment-variables" : [
+    ],
+    "wait-for-shutdown" : "5.0"
+}

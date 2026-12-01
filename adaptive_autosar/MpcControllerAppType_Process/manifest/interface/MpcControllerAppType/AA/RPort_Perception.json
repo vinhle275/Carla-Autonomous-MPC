@@ -1,0 +1,35 @@
+{
+    "generation-by" : "PARA, PopcornSAR",
+    "autosar-version" : "R25-11",
+    "manifest-type" : "service-instance-manifest",
+    "port-type" : "rport",
+    "instance-specifier" : "MpcControllerAppType/AA/RPort_Perception",
+    "service-protocol" : "someip",
+    "service-instance-name" : "PerceptionService_ConsumerInstance",
+    "service-name" : "PerceptionServiceInterface",
+    "service-id" : "4098",
+    "instance-id" : "1",
+    "major-version" : "1",
+    "minor-version" : "ANY",
+    "client-id" : "40981",
+    "events" : [
+        {
+            "name" : "ObstaclesEvent",
+            "event-id" : "1",
+            "transport" : "udp",
+            "max-segment-len" : "0",
+            "separation-time" : "0.0"
+        },
+        {
+            "name" : "CorridorEvent",
+            "event-id" : "2",
+            "transport" : "udp",
+            "max-segment-len" : "0",
+            "separation-time" : "0.0"
+        }
+    ],
+    "methods" : [
+    ],
+    "fields" : [
+    ]
+}

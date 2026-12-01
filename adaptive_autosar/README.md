@@ -17,12 +17,13 @@ Thư mục này chứa toàn bộ phần tích hợp bộ điều khiển bám q
 
 ## 2. Chuẩn bị môi trường (Ubuntu & Windows)
 
-### Yêu cầu phần mềm
-1. **CARLA Simulator 0.9.15** cài đặt trên máy host (Ubuntu hoặc Windows).
-2. **Docker Image chứa PopcornSAR PARA R25-11 Runtime** (`/opt/para_run`) và môi trường Python (`/opt/carla_venv` đã cài `carla==0.9.15`, `numpy`). *(Liên hệ Nhi để nhận file `.tar` xuất từ `docker save` nếu máy chưa có sẵn image PARA)*.
+### Bước 2.1 — Tải Docker Image PARA từ PopcornSAR
+1. Truy cập trang **Download** của PopcornSAR và đăng nhập bằng **email trường (`@hcmut.edu.vn`)** đã được cấp quyền truy cập.
+2. Tại thẻ **PARA** (*Docker — AUTOSAR Adaptive Platform Functional Clusters*), giữ mặc định phiên bản **`26.10 (Latest)`** với gói **`PARA_vECU_26.10.30_x64`** (522.6 MB), sau đó bấm nút **`Copy`**.
+3. Dán lệnh vừa sao chép vào Terminal và chạy để Docker kéo image về máy, sau đó kiểm tra tên image + tag bằng lệnh `docker images` (thay thế vào `<TEN_PARA_IMAGE>` ở bước sau).
 
-### Khởi tạo Container & Ánh xạ đường dẫn
-Clone nhánh `adaptive-autosar-c++` về máy và khởi chạy container có mount thư mục repository vào `/workspace/Carla-Autonomous-MPC` (trên Ubuntu thêm cờ `--add-host=host.docker.internal:host-gateway` để cầu nối tự nhận diện CARLA trên máy host mà không cần sửa code):
+### Bước 2.2 — Khởi tạo Container, Ánh xạ đường dẫn & Cài môi trường Python CARLA
+Clone nhánh `adaptive-autosar-c++` về máy và khởi chạy container có mount thư mục repository vào `/workspace/Carla-Autonomous-MPC`:
 
 ```bash
 git clone -b adaptive-autosar-c++ [https://github.com/vinhle275/Carla-Autonomous-MPC.git](https://github.com/vinhle275/Carla-Autonomous-MPC.git)
@@ -31,10 +32,16 @@ cd Carla-Autonomous-MPC
 docker run -dit --name para_mpc_sim --add-host=host.docker.internal:host-gateway -v "$(pwd):/workspace/Carla-Autonomous-MPC" <TEN_PARA_IMAGE>
 ```
 
-Tạo liên kết mềm bên trong container để lõi C++ và Python Bridge tự động nạp đúng thư mục `configs/trajectories/`:
+Tạo liên kết mềm đường dẫn và cài môi trường ảo `/opt/carla_venv` (`carla==0.9.15`, `numpy`) bên trong container (chỉ cần chạy 1 lần đầu):
 
 ```bash
-docker exec -it para_mpc_sim ln -sfn /workspace/Carla-Autonomous-MPC /workspace/mpc_upstream
+docker exec -it para_mpc_sim bash -c "
+  ln -sfn /workspace/Carla-Autonomous-MPC /workspace/mpc_upstream &&
+  apt-get update && apt-get install -y python3-venv &&
+  python3 -m venv /opt/carla_venv &&
+  /opt/carla_venv/bin/pip install --upgrade pip &&
+  /opt/carla_venv/bin/pip install carla==0.9.15 numpy
+"
 ```
 
 ---
@@ -56,7 +63,7 @@ docker exec -it -w /workspace/Carla-Autonomous-MPC/adaptive_autosar para_mpc_sim
 
 ## 4. Quy trình chạy mô phỏng khép kín (20 Hz)
 
-### Bước 1 — Khởi chạy CARLA Simulator trên máy Host
+### Bước 1 — Khởi chạy CARLA Simulator 0.9.15 trên máy Host
 - **Trên Ubuntu:**
   ```bash
   ./CarlaUE4.sh -windowed -ResX=1280 -ResY=720 -fps=20

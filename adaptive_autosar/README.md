@@ -45,7 +45,7 @@ docker exec -it para_mpc_sim bash -c "ln -sfn /workspace/Carla-Autonomous-MPC /w
 Thực hiện bước này khi chạy lần đầu hoặc sau khi chỉnh sửa thuật toán trong `libs/` / `MpcControllerAppType_Process/`:
 
 ```bash
-docker exec -it -w /workspace/Carla-Autonomous-MPC/adaptive_autosar para_mpc_sim bash -c "mkdir -p build && cd build && cmake .. -DCMAKE_PREFIX_PATH=/opt/para_run && make -j4 && cp MpcControllerAppType_Process/src/MpcControllerAppType_Process /opt/para_run/bin/ && cp -r ../docker/para_etc/* /opt/para_run/etc/"
+docker exec -it -w /workspace/Carla-Autonomous-MPC/adaptive_autosar para_mpc_sim bash -c "mkdir -p build && cd build && cmake .. -DCMAKE_PREFIX_PATH=/opt/para_run && make -j4 && cp MpcControllerAppType_Process/src/MpcControllerAppType /opt/para_run/bin/ && cp -r ../docker/para_etc/* /opt/para_run/etc/"
 ```
 
 ---

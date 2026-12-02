@@ -735,6 +735,13 @@ class CarlaSomeIpBridge:
             try:
                 telem_file.flush()
                 telem_file.close()
+                import os, shutil
+                for _d in (os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')), '/workspace'):
+                    if os.path.isdir(_d):
+                        _dst = os.path.join(_d, os.path.basename(telem_path))
+                        if os.path.abspath(telem_path) != os.path.abspath(_dst):
+                            shutil.copy2(telem_path, _dst)
+                            print(f'[CARLA-Bridge] Synced telemetry -> {_dst}')
                 print(f"[CARLA-Bridge] ?? l?u {active_step} d?ng telemetry t?i {telem_path}")
             except Exception:
                 pass

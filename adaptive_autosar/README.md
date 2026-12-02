@@ -53,9 +53,6 @@ docker exec -it -w /workspace/Carla-Autonomous-MPC/adaptive_autosar para_mpc_sim
    ```bash
    docker exec -it -w /workspace para_mpc_sim /opt/carla_venv/bin/python /workspace/Carla-Autonomous-MPC/adaptive_autosar/carla_bridge/carla_someip_bridge.py
    ```
-4. **Xuất dữ liệu Telemetry CSV ra máy Host (sau khi nhấn `Ctrl + C` ở Terminal 2 trước, Terminal 1 sau):**
-   ```bash
-   docker cp para_mpc_sim:/workspace/para_simulation_telemetry.csv ./para_simulation_telemetry.csv
-   ```
+4. **Kết thúc & đồng bộ kết quả:** Nhấn `Ctrl + C` ở Terminal 2 trước, Terminal 1 sau. Tệp `para_simulation_telemetry.csv` tự động lưu đồng thời tại `/workspace/` (trong Docker) và thư mục gốc `Carla-Autonomous-MPC/` (trên máy Host).
 
 > **Dấu hiệu chạy chuẩn:** Terminal 1 báo `motion=1 perc=1`, `solve_ms` ổn định **0.6 – 2.8 ms**, xe tự động né vật cản (`BYPASS_PHẢI` / `BYPASS_TRÁI`), dừng chờ xe cắt ngang (`ROADBLOCK_STOP`) và dừng hẳn tại đích `(-51.95, 117.96)`. Xem chi tiết kiến trúc tại `docs/adaptive_autosar_mpc_handover.html`.

@@ -35,28 +35,17 @@ docker run -dit --name para_mpc_sim --add-host=host.docker.internal:host-gateway
 Tạo liên kết mềm đường dẫn và cài môi trường ảo `/opt/carla_venv` (`carla==0.9.15`, `numpy`) bên trong container (chỉ cần chạy 1 lần đầu):
 
 ```bash
-docker exec -it para_mpc_sim bash -c "
-  ln -sfn /workspace/Carla-Autonomous-MPC /workspace/mpc_upstream &&
-  apt-get update && apt-get install -y python3-venv &&
-  python3 -m venv /opt/carla_venv &&
-  /opt/carla_venv/bin/pip install --upgrade pip &&
-  /opt/carla_venv/bin/pip install carla==0.9.15 numpy
-"
+docker exec -it para_mpc_sim bash -c "ln -sfn /workspace/Carla-Autonomous-MPC /workspace/mpc_upstream && apt-get update && apt-get install -y python3-venv && python3 -m venv /opt/carla_venv && /opt/carla_venv/bin/pip install --upgrade pip && /opt/carla_venv/bin/pip install carla==0.9.15 numpy"
 ```
 
 ---
 
-## 3. Biên dịch ứng dụng C++20 (Build trên Docker)
+## 3. Biên dịch & Nạp cấu hình ứng dụng C++20 (Build trên Docker)
 
 Thực hiện bước này khi chạy lần đầu hoặc sau khi chỉnh sửa thuật toán trong `libs/` / `MpcControllerAppType_Process/`:
 
 ```bash
-docker exec -it -w /workspace/Carla-Autonomous-MPC/adaptive_autosar para_mpc_sim bash -c "
-  mkdir -p build && cd build &&
-  cmake .. -DCMAKE_PREFIX_PATH=/opt/para_run &&
-  make -j\$(nproc) &&
-  cp MpcControllerAppType_Process/src/MpcControllerAppType_Process /opt/para_run/bin/
-"
+docker exec -it -w /workspace/Carla-Autonomous-MPC/adaptive_autosar para_mpc_sim bash -c "mkdir -p build && cd build && cmake .. -DCMAKE_PREFIX_PATH=/opt/para_run && make -j4 && cp MpcControllerAppType_Process/src/MpcControllerAppType_Process /opt/para_run/bin/ && cp -r ../docker/para_etc/* /opt/para_run/etc/"
 ```
 
 ---

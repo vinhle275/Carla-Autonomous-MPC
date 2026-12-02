@@ -59,7 +59,7 @@ docker exec -it -w /workspace/Carla-Autonomous-MPC/adaptive_autosar para_mpc_sim
   ```
 - **Trên Windows (khóa DirectX 11 & GPU rời):**
   ```powershell
-  CarlaUE4.exe -windowed -ResX=1280 -ResY=720 -fps=20 -dx11 -prefernvidia
+  .\CarlaUE4.exe -windowed -ResX=1280 -ResY=720 -fps=20 -dx11 -prefernvidia
   ```
 
 ### Bước 2 — Terminal 1: Khởi chạy PARA Adaptive AUTOSAR Runtime

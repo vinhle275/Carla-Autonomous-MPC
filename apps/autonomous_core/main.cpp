@@ -10,6 +10,8 @@
 #include <thread>
 #include <cmath>
 #include <algorithm>
+#include <csignal>
+#include <atomic>
 #include "common/autosar_types.hpp"
 #include "common/config_constants.hpp"
 #include "common/trajectory_loader.hpp"
@@ -24,13 +26,30 @@
 
 using namespace av;
 
+namespace {
+std::atomic<bool> g_running{true};
+void signal_handler(int) {
+    g_running = false;
+}
+} // namespace
+
 int main(int argc, char* argv[]) {
+    std::signal(SIGINT, signal_handler);
+    std::signal(SIGTERM, signal_handler);
+
     std::cout << "========================================================\n"
               << "  PROCESS 2: Autonomous_Core_App (50Hz - ASIL-B/D)      \n"
               << "========================================================" << std::endl;
 
     std::string traj_path = "configs/trajectories/reference_trajectory.csv";
-    if (argc >= 2) traj_path = argv[1];
+    for (int i = 1; i < argc; ++i) {
+        std::string arg = argv[i];
+        if (arg == "--traj" && i + 1 < argc) {
+            traj_path = argv[++i];
+        } else if (i == 1 && !arg.empty() && arg[0] != '-') {
+            traj_path = arg;
+        }
+    }
 
     // 1. Nạp quỹ đạo tham chiếu toàn cục
     auto traj = data::TrajectoryLoader::load_reference_trajectory(traj_path, true, config::TARGET_SPEED_MS);
@@ -71,7 +90,7 @@ int main(int argc, char* argv[]) {
 
     std::cout << "[AUTONOMOUS CORE] Đã sẵn sàng. Bắt đầu vòng lặp điều khiển 50Hz..." << std::endl;
 
-    while (true) {
+    while (g_running) {
         // 2.1 Thu nhận trạng thái xe từ Process 1 (PAIO) qua ara::com
         types::VehicleStateData state{};
         if (!state_sub.read(state) || !state.is_valid || state.sequence_id == last_state_seq) {
@@ -214,14 +233,14 @@ int main(int argc, char* argv[]) {
             cmd_out.steer = 0.0;
             cmd_out.acceleration_cmd = config::MAX_BRAKING_MS2;
             cmd_out.is_emergency_stop = true;
-            mpc_controller.reset_nominal();
+            mpc_controller.reset_nominal(true);
         } else {
             // =============================================================
             // CHẾ ĐỘ 1: BÁM ĐƯỜNG NÉ VẬT CẢN (QP-MPC CONTROLLER)
             // =============================================================
             cmd_out.mode = types::VehicleMode::MODE_1_NORMAL;
             if (safety_info.mode_changed) {
-                mpc_controller.reset_nominal();
+                mpc_controller.reset_nominal(true);
             }
 
             auto t_solve_start = std::chrono::steady_clock::now();
@@ -278,13 +297,20 @@ int main(int argc, char* argv[]) {
         cmd_out.yellow_source = (lane_res.source == "CV") ? 1 : ((lane_res.source == "MAP") ? 2 : 0);
         cmd_out.is_roadblock = mpc_controller.is_roadblock();
 
-        const auto& hx = mpc_controller.get_x_ref_mod();
-        const auto& hy = mpc_controller.get_y_ref_mod();
-        double last_hx = !hx.empty() ? hx.back() : (!x_ref.empty() ? x_ref.back() : x0);
-        double last_hy = !hy.empty() ? hy.back() : (!y_ref.empty() ? y_ref.back() : y0);
-        for (size_t k = 0; k < 20; ++k) {
-            cmd_out.horizon_x[k] = (k < hx.size()) ? hx[k] : (k < x_ref.size() ? x_ref[k] : last_hx);
-            cmd_out.horizon_y[k] = (k < hy.size()) ? hy[k] : (k < y_ref.size() ? y_ref[k] : last_hy);
+        if (safety_info.is_emergency) {
+            for (size_t k = 0; k < 20; ++k) {
+                cmd_out.horizon_x[k] = x0 + 0.25 * static_cast<double>(k) * std::cos(theta0_raw);
+                cmd_out.horizon_y[k] = y0 + 0.25 * static_cast<double>(k) * std::sin(theta0_raw);
+            }
+        } else {
+            const auto& hx = mpc_controller.get_x_ref_mod();
+            const auto& hy = mpc_controller.get_y_ref_mod();
+            double last_hx = !hx.empty() ? hx.back() : (!x_ref.empty() ? x_ref.back() : x0);
+            double last_hy = !hy.empty() ? hy.back() : (!y_ref.empty() ? y_ref.back() : y0);
+            for (size_t k = 0; k < 20; ++k) {
+                cmd_out.horizon_x[k] = (k < hx.size()) ? hx[k] : (k < x_ref.size() ? x_ref[k] : last_hx);
+                cmd_out.horizon_y[k] = (k < hy.size()) ? hy[k] : (k < y_ref.size() ? y_ref[k] : last_hy);
+            }
         }
 
         // Xuất bản tin điều khiển sang Process 1 qua ara::com

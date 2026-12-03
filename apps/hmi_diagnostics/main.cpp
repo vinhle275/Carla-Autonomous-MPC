@@ -9,12 +9,24 @@
 #include <chrono>
 #include <thread>
 #include <iomanip>
+#include <csignal>
+#include <atomic>
 #include "common/autosar_types.hpp"
 #include "ipc_transport/shared_memory_ipc.hpp"
 
 using namespace av;
 
+namespace {
+std::atomic<bool> g_running{true};
+void signal_handler(int) {
+    g_running = false;
+}
+} // namespace
+
 int main(int argc, char* argv[]) {
+    std::signal(SIGINT, signal_handler);
+    std::signal(SIGTERM, signal_handler);
+
     std::cout << "========================================================\n"
               << "  PROCESS 3: HMI_Diagnostics_App (10-20Hz - QM)         \n"
               << "========================================================" << std::endl;
@@ -45,7 +57,7 @@ int main(int argc, char* argv[]) {
               << "Status" << "\n"
               << std::string(95, '-') << std::endl;
 
-    while (true) {
+    while (g_running) {
         types::TelemetryData telem{};
         uint64_t t_stamp = 0;
         if (telemetry_sub.read(telem, &t_stamp)) {

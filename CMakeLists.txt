@@ -111,6 +111,7 @@ add_executable(hmi_diagnostics
 )
 target_link_libraries(hmi_diagnostics PRIVATE
     av_common
+    ${SYSTEM_SOCKET_LIBS}
 )
 
 # Unified App: Chạy cả 3 tiến trình trong 1 binary (tiện lợi, một lệnh khởi động)

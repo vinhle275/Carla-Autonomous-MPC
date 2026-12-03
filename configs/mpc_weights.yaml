@@ -3,8 +3,8 @@
 # ==============================================================================
 
 mpc:
-  horizon_N: 20                      # Độ dài chân trời dự đoán N (20 bước tại dt=0.05s ~ 1.0s)
-  sample_time_dt: 0.05               # Chu kỳ lấy mẫu thực tế của Process 2 (50Hz)
+  horizon_N: 10                      # Độ dài chân trời dự đoán N (10 bước tại dt=0.10s = 1.0s)
+  sample_time_dt: 0.10               # Bước tích phân nội bộ MPC (10Hz), Process 2 chạy 50Hz (dt_core=0.02s)
   max_iterations: 1                  # Số vòng lặp tuyến tính hóa lặp (RTI)
 
 weights:

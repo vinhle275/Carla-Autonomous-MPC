@@ -113,8 +113,8 @@ constexpr int YELLOW_V_HIGH = 255;
 constexpr int WHITE_S_HIGH = 40;
 constexpr int WHITE_V_LOW = 200;
 
-constexpr int YELLOW_NWIN = 10;
-constexpr double YELLOW_SOLID_FILL_RATIO = 0.75;
+constexpr int YELLOW_NWIN = 18;
+constexpr double YELLOW_SOLID_FILL_RATIO = 0.68;
 constexpr double YELLOW_DASHED_GAP_RATIO = 0.30;
 constexpr double YELLOW_SOLID_HOLD_TIME_S = 1.2;   // Giữ ổn định trạng thái vạch vàng 1.2s khi qua giao lộ/bị che khuất
 

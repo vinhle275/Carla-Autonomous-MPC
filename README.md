@@ -72,10 +72,10 @@
 | RAM | Tối thiểu 16 GB |
 | Disk | ~8 GB (CARLA ~6 GB + Docker image ~2 GB) |
 
-### Hướng 1 — Chạy Trực Tiếp (WSL2)
+### Hướng 1 — Chạy Trực Tiếp (Ubuntu Linux / WSL2)
 
 ```
-WSL2 Ubuntu 22.04:
+Ubuntu 22.04+ / WSL2:
   - g++ 11+, cmake 3.20+
   - Python 3.10 với môi trường conda/venv có: carla==0.9.15, numpy, pygame
   - iproute2 (ss command)
@@ -85,7 +85,7 @@ Cài đặt Python dependencies (nếu chưa có):
 
 ```bash
 # Tạo venv (nếu chưa có)
-cd /mnt/d/Main/Final_Boss/Sim/Carla-Autonomous-MPC/autonomous_vehicle_mpc
+cd Carla-Autonomous-MPC
 python3 -m venv venv
 source venv/bin/activate
 pip install carla==0.9.15 numpy pygame
@@ -124,24 +124,24 @@ Sau khi CARLA khởi động xong (thấy dòng log `...listening on port 2000`)
 
 ## Hướng 1: Chạy Trực Tiếp (`launch_multiprocess.sh`)
 
-Chạy toàn bộ hệ thống **trực tiếp trong WSL2** — không cần Docker.
+Chạy toàn bộ hệ thống **trực tiếp trên Ubuntu Linux hoặc WSL2** — không cần Docker.
 
 ### Các Bước
 
 ```bash
-# 1. Mở WSL2 terminal, cd vào thư mục dự án
-cd /mnt/d/Main/Final_Boss/Sim/Carla-Autonomous-MPC/autonomous_vehicle_mpc
+# 1. Mở terminal, cd vào thư mục dự án
+cd Carla-Autonomous-MPC
 
-# 2. Kích hoạt Python environment (1 trong 2)
-source venv/bin/activate
-# hoặc: conda activate carla_env
+# 2. Kích hoạt Python environment có carla, numpy, pygame (nếu dùng conda/venv)
+conda activate carla_env
+# hoặc: source venv/bin/activate
 
-# 3. Chạy
+# 3. Chạy (script tự nối cpp_mpc_env vào cuối PATH để lấy cmake nếu có)
 ./launch_multiprocess.sh
 ```
 
 Script sẽ tự động:
-1. **Phát hiện IP Windows host** (IP CARLA) qua `ip route show default`
+1. **Phát hiện IP CARLA host**: `127.0.0.1` trên Linux native, hoặc tự dò Windows host qua `ip route show default` trên WSL2
 2. **Build incremental** nếu cần (chỉ build lại file đã thay đổi)
 3. Khởi chạy Bridge → chờ port 20050 sẵn sàng → khởi P1 → P2 → P3
 4. **Tự tắt toàn bộ** khi xe về đích
@@ -165,7 +165,7 @@ Chạy toàn bộ hệ thống **bên trong Docker container** — môi trườn
 ### Bước 1: Build Image (chỉ cần làm 1 lần)
 
 ```bash
-cd /mnt/d/Main/Final_Boss/Sim/Carla-Autonomous-MPC/autonomous_vehicle_mpc
+cd Carla-Autonomous-MPC
 
 # Build Docker image (mất ~5-10 phút lần đầu)
 docker build -t av-mpc-runtime:latest .
@@ -180,21 +180,26 @@ docker build -t av-mpc-runtime:latest .
 ```
 
 Script sẽ:
-1. Nhận diện `$DISPLAY` và mount `/tmp/.X11-unix` để hỗ trợ cửa sổ GUI (WSLg)
+1. Nhận diện `$DISPLAY` và mount `/tmp/.X11-unix` để hỗ trợ cửa sổ GUI (X11 / WSLg)
 2. Chạy container với `--net=host --ipc=host` (dùng chung network và shared memory với host)
-3. Bên trong container, `docker_entrypoint.sh` tự phát hiện IP CARLA và khởi chạy 4 tiến trình
+3. Bên trong container, `docker_entrypoint.sh` chọn IP CARLA (`127.0.0.1` trên Linux native, tự dò Windows host trên WSL2, hoặc ghi đè bằng `--host`) và khởi chạy 4 tiến trình
 
 ---
 
 ## Các Tùy Chọn Dòng Lệnh
 
-Cả `./launch_multiprocess.sh` và `./launch_docker.sh` đều nhận cùng các tùy chọn:
+Cả `./launch_multiprocess.sh`, `./launch_docker.sh` và `./launch.sh` đều hỗ trợ các tùy chọn:
 
 | Tùy chọn | Mô tả | Mặc định |
 |----------|-------|---------|
 | `--viewer` | Hiện cửa sổ Cockpit Camera + HUD | ✅ Bật |
 | `--no-viewer` | Tắt cửa sổ (nhẹ hơn, chạy server/CI) | — |
-| `--host <IP>` | Chỉ định thủ công IP CARLA host | Tự động phát hiện |
+| `--with-obstacles` | Bật vật cản tĩnh & động | ✅ Bật |
+| `--no-obstacles` | Tắt vật cản (chỉ chạy bám quỹ đạo) | — |
+| `--host <IP>` | Chỉ định thủ công IP CARLA host | `127.0.0.1` (Linux) / Auto (WSL2) |
+| `--traj <file.csv>` | Đường dẫn file quỹ đạo tham chiếu | `configs/trajectories/reference_trajectory.csv` |
+| `--obs <file.csv>` | Đường dẫn file vật cản tĩnh | `configs/trajectories/obstacles.csv` |
+| `--moving-obs <file.csv>` | Đường dẫn file vật cản di động | `configs/trajectories/moving_obstacles.csv` |
 
 ### Ví Dụ
 

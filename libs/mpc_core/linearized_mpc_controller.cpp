@@ -43,18 +43,31 @@ void LinearizedMpcController::set_global_trajectory(const std::vector<double>& x
     }
 }
 
-void LinearizedMpcController::reset_nominal() {
+void LinearizedMpcController::reset_nominal(bool preserve_static_chain) {
     nom_initialized_ = false;
     for (auto& st : x_nom_) st = {0.0, 0.0, 0.0, 0.0};
     for (auto& ct : u_nom_) ct = {0.0, 0.0};
     u_prev_ = {0.0, 0.0};
     roadblock_latched_ids_.clear();
+    staggered_roadblock_latched_ids_.clear();
+    lateral_crossing_latched_ids_.clear();
     roadblock_s_barrier_ = std::nullopt;
     roadblock_stopped_latch_ = false;
     is_roadblock_ = false;
     roadblock_reason_.clear();
     has_active_obs_ = false;
-    active_chain_.clear();
+    if (preserve_static_chain) {
+        for (auto it = active_chain_.begin(); it != active_chain_.end(); ) {
+            const auto& item = it->second;
+            if (item.is_moving || item.ever_moved || item.is_lateral_crossing) {
+                it = active_chain_.erase(it);
+            } else {
+                ++it;
+            }
+        }
+    } else {
+        active_chain_.clear();
+    }
     lateral_crossing_timer_s_.clear();
     std::fill(buffer_steer_.begin(), buffer_steer_.end(), 0.0);
     std::fill(buffer_accel_.begin(), buffer_accel_.end(), 0.0);
@@ -363,7 +376,8 @@ std::pair<std::optional<double>, std::pair<double, double>> LinearizedMpcControl
 
 double LinearizedMpcController::calc_span_obstacle_weight(
     double s_query, double s_rear, double s_front,
-    bool has_min_s_app, double min_s_app_start) const {
+    bool has_min_s_app, double min_s_app_start,
+    bool has_max_s_ret, double max_s_ret_end) const {
 
     double s_hold_start = s_rear - config::EGO_FRONT_OVERHANG_M - config::S_CURVE_APPROACH_MARGIN_M;
     double s_app_start = s_hold_start - config::S_CURVE_APPROACH_RAMP_M;
@@ -372,6 +386,10 @@ double LinearizedMpcController::calc_span_obstacle_weight(
     }
     double s_hold_end = s_front + config::S_CURVE_HOLD_DIST_M;
     double s_ret_end = s_hold_end + config::S_CURVE_RETURN_RAMP_M;
+    if (has_max_s_ret && max_s_ret_end < s_ret_end) {
+        s_hold_end = std::min(s_hold_end, s_front + config::EGO_REAR_OVERHANG_M);
+        s_ret_end = std::max(max_s_ret_end, s_hold_end + 4.0);
+    }
 
     if (s_query < s_app_start) {
         return 0.0;
@@ -382,7 +400,8 @@ double LinearizedMpcController::calc_span_obstacle_weight(
     } else if (s_query <= s_hold_end) {
         return 1.0;
     } else if (s_query <= s_ret_end) {
-        double u = (s_query - s_hold_end) / std::max(config::S_CURVE_RETURN_RAMP_M, 1.0);
+        double ret_len = std::max(s_ret_end - s_hold_end, 1.0);
+        double u = (s_query - s_hold_end) / ret_len;
         return 0.5 * (1.0 + std::cos(M_PI * u));
     }
     return 0.0;
@@ -580,7 +599,8 @@ void LinearizedMpcController::compute_local_reference_shift(
             obs_item.d_min = ro.d_min;
             obs_item.d_max = ro.d_max;
             obs_item.d_center = ro.d_center;
-            if (ro.is_lateral_crossing) {
+            bool ro_affects_lane = ((ro.d_min - r_clearance) < 0.05 && (ro.d_max + r_clearance) > -0.05);
+            if (ro.is_lateral_crossing || ((ro.is_moving || ro.ever_moved) && !ro_affects_lane && ro.s_rear > s_ego)) {
                 to_remove.push_back(obs_id);
                 continue;
             }
@@ -716,6 +736,7 @@ void LinearizedMpcController::compute_local_reference_shift(
         double d_target{0.0};
         bool has_moving{false};
         bool is_ahead{false};
+        bool affects_lane{false};
     };
     std::optional<PrevSliceInfo> prev_slice_info = std::nullopt;
 
@@ -759,10 +780,11 @@ void LinearizedMpcController::compute_local_reference_shift(
         }
 
         // Xử lý vật cản di động cắt ngang đường (SKILL.md Mục 2.3):
-        if (has_lateral_crossing && (sl.s_rear >= s_ego + 0.5)) {
+        // Bảo vệ cả trường hợp cắt ngang sát cản trước (-2.5m <= dist_ego_front_to_sl <= 20.0m) miễn mũi vật cản vẫn phía trước tâm xe
+        if (has_lateral_crossing && (sl.s_front >= s_ego + 0.5) && (dist_ego_front_to_sl >= -2.5)) {
             bool is_latched_cross = false;
             for (const auto& o : sl.obs_list) {
-                if (roadblock_latched_ids_.count(o.id)) is_latched_cross = true;
+                if (lateral_crossing_latched_ids_.count(o.id)) is_latched_cross = true;
             }
             if (config::ENABLE_ROADBLOCK_EMERGENCY_STOP && (dist_ego_front_to_sl <= 20.0 || is_latched_cross)) {
                 is_roadblock_ = true;
@@ -773,7 +795,7 @@ void LinearizedMpcController::compute_local_reference_shift(
                 }
                 roadblock_barrier_dist_ = std::max(0.0, *roadblock_s_barrier_ - config::EGO_FRONT_OVERHANG_M - s_ego);
                 for (const auto& o : sl.obs_list) {
-                    roadblock_latched_ids_.insert(o.id);
+                    lateral_crossing_latched_ids_.insert(o.id);
                     active_chain_.erase(o.id);
                 }
                 std::ostringstream oss;
@@ -787,13 +809,45 @@ void LinearizedMpcController::compute_local_reference_shift(
             continue;
         }
 
-        // Nếu lát cắt đã chốt Staggered Roadblock từ trước, duy trì trạng thái dừng
-        if (config::ENABLE_ROADBLOCK_EMERGENCY_STOP && is_ahead_of_ego && (affects_lane || gaps.empty())) {
+        bool ego_in_any_gap = false;
+        for (const auto& g : gaps) {
+            if (d_ego >= g.first - 0.15 && d_ego <= g.second + 0.15) {
+                ego_in_any_gap = true;
+                break;
+            }
+        }
+
+        // Nếu lát cắt đã chốt Staggered Roadblock từ trước, duy trì trạng thái dừng;
+        // nếu là latch thường do hành lang tạm hẹp và khe trống đã mở rộng đủ an toàn -> giải chốt
+        if (config::ENABLE_ROADBLOCK_EMERGENCY_STOP && is_ahead_of_ego && (affects_lane || gaps.empty() || !ego_in_any_gap)) {
             bool has_latched = false;
+            bool has_staggered_latched = false;
             for (const auto& o : sl.obs_list) {
+                if (staggered_roadblock_latched_ids_.count(o.id)) has_staggered_latched = true;
                 if (roadblock_latched_ids_.count(o.id)) has_latched = true;
             }
-            if (has_latched) {
+            bool keep_latch = has_staggered_latched;
+            if (!keep_latch && has_latched) {
+                keep_latch = true;
+                auto [cand_d, cand_gap] = select_optimal_shift_from_gaps(
+                    gaps, curr_sign, std::nullopt, sl_yl, sl_yellow_limit, has_oncoming_traffic, min_gap_width);
+                if (cand_d.has_value()) {
+                    double cand_w = cand_gap.second - cand_gap.first;
+                    if (cand_w >= min_gap_width + 0.15) {
+                        double cand_pad = std::min(config::LATERAL_BYPASS_PAD_M, 0.25 * cand_w);
+                        double d_clr = std::clamp(d_ego, cand_gap.first + cand_pad, cand_gap.second - cand_pad);
+                        double dd_clr = std::abs(d_clr - d_ego);
+                        double ds_req_clr = config::S_CURVE_APPROACH_MARGIN_M + 3.2 * dd_clr;
+                        if (dd_clr <= 1.00 || dist_ego_front_to_sl >= ds_req_clr + 1.0) {
+                            for (const auto& o : sl.obs_list) {
+                                roadblock_latched_ids_.erase(o.id);
+                            }
+                            keep_latch = false;
+                        }
+                    }
+                }
+            }
+            if (keep_latch) {
                 is_roadblock_ = true;
                 roadblock_barrier_dist_ = std::max(0.0, sl.s_rear - config::EGO_FRONT_OVERHANG_M - s_ego);
                 if (roadblock_reason_.empty()) {
@@ -808,14 +862,16 @@ void LinearizedMpcController::compute_local_reference_shift(
         bool must_keep_side = false;
         if (curr_sign.has_value()) {
             // (a) Bản thân lát cắt đã có vật cản nằm trong vùng khóa hướng của active_chain_
-            for (const auto& o : sl.obs_list) {
-                if (active_chain_.count(o.id) &&
-                    (active_chain_[o.id].s_rear - config::EGO_FRONT_OVERHANG_M - s_ego) <= lock_dist) {
-                    double target_d_o = active_chain_[o.id].d_target;
-                    if ((sl_road_min - 0.05) <= target_d_o && target_d_o <= (sl_road_max + 0.05)) {
-                        must_keep_side = true;
-                        curr_sign = active_chain_[o.id].side_sign;
-                        break;
+            if (affects_lane || !sl_has_moving) {
+                for (const auto& o : sl.obs_list) {
+                    if (active_chain_.count(o.id) &&
+                        (active_chain_[o.id].s_rear - config::EGO_FRONT_OVERHANG_M - s_ego) <= lock_dist) {
+                        double target_d_o = active_chain_[o.id].d_target;
+                        if ((sl_road_min - 0.05) <= target_d_o && target_d_o <= (sl_road_max + 0.05)) {
+                            must_keep_side = true;
+                            curr_sign = active_chain_[o.id].side_sign;
+                            break;
+                        }
                     }
                 }
             }
@@ -909,9 +965,18 @@ void LinearizedMpcController::compute_local_reference_shift(
             double ds_gap = sl.s_rear - prev_slice_info->s_front;
             // Công thức chuẩn: s_req = (2.4 + 2.4 + 2.5) + max(7.5, 4.0 * |dd|) = 17.3m khi dd = 2.50m
             double ds_min_weave = config::EGO_FRONT_OVERHANG_M + config::EGO_REAR_OVERHANG_M +
-                                  config::S_CURVE_APPROACH_MARGIN_M + std::max(7.5, 4.0 * dd_between);
+                                  config::S_CURVE_APPROACH_MARGIN_M + std::max(7.0, 4.0 * dd_between);
 
-            if ((!has_common_corridor || dd_between > 0.85) && ds_gap < ds_min_weave) {
+            bool target_fits_prev = has_common_corridor &&
+                (actual_d_target >= prev_gap.first - 0.05 && actual_d_target <= prev_gap.second + 0.05);
+            bool prev_fits_curr = has_common_corridor &&
+                (prev_d >= best_gap.first - 0.05 && prev_d <= best_gap.second + 0.05);
+            bool can_pass_without_weave =
+                (target_fits_prev && (!prev_slice_info->affects_lane || (prev_d * actual_d_target >= 0.0))) ||
+                (prev_fits_curr && !affects_lane);
+            bool needs_weave = (!has_common_corridor) || (dd_between > 0.85 && !can_pass_without_weave);
+
+            if (needs_weave && ds_gap < ds_min_weave) {
                 bool staggered_has_moving = sl_has_moving || prev_slice_info->has_moving;
                 bool staggered_ahead = is_ahead_of_ego || (prev_slice_info->is_ahead && !is_moving_away_far);
                 if (config::ENABLE_ROADBLOCK_EMERGENCY_STOP && staggered_ahead) {
@@ -926,21 +991,26 @@ void LinearizedMpcController::compute_local_reference_shift(
                     for (const auto& o : sl.obs_list) {
                         if (!staggered_has_moving) {
                             roadblock_latched_ids_.insert(o.id);
+                            staggered_roadblock_latched_ids_.insert(o.id);
                         }
                         active_chain_.erase(o.id);
                     }
                     blocking_slice = sl;
                     break;
                 }
-            } else if (!has_common_corridor || dd_between > 0.85) {
+            } else if (needs_weave) {
                 // Đủ cự ly lách qua (ds >= 17.3m): kẹp điểm mở lái S-Curve của xe sau >= s_front_1 + L_r
                 has_min_s_app = true;
                 min_s_app_start = prev_slice_info->s_front + config::EGO_REAR_OVERHANG_M;
             }
         }
 
-        // Kiểm tra khả thi hình học dọc trực tiếp từ vị trí xe hiện tại tới lát cắt chặn làn
-        double dd_ego = std::abs(actual_d_target - d_ego);
+        // Kiểm tra khả thi hình học dọc trực tiếp từ vị trí xe hiện tại tới biên an toàn gần nhất của khe trống
+        double gap_pad = std::min(config::LATERAL_BYPASS_PAD_M, 0.25 * (best_gap.second - best_gap.first));
+        double safe_gap_lo = best_gap.first + gap_pad;
+        double safe_gap_hi = best_gap.second - gap_pad;
+        double d_clear_target = std::clamp(d_ego, safe_gap_lo, safe_gap_hi);
+        double dd_ego = std::abs(d_clear_target - d_ego);
         double ds_min_ego = config::S_CURVE_APPROACH_MARGIN_M + 3.2 * dd_ego;
         bool in_best_gap = (d_ego >= best_gap.first - 0.15 && d_ego <= best_gap.second + 0.15);
         if ((affects_lane || !in_best_gap) && dd_ego > 1.10 && dist_to_sl < ds_min_ego) {
@@ -965,7 +1035,7 @@ void LinearizedMpcController::compute_local_reference_shift(
         sl.has_min_s_app_start = has_min_s_app;
         sl.min_s_app_start = min_s_app_start;
 
-        prev_slice_info = PrevSliceInfo{sl.s_rear, sl.s_front, best_gap, actual_d_target, sl_has_moving, is_ahead_of_ego};
+        prev_slice_info = PrevSliceInfo{sl.s_rear, sl.s_front, best_gap, actual_d_target, sl_has_moving, is_ahead_of_ego, sl.affects_lane};
         if (std::abs(sl.d_target) > 0.05) {
             curr_sign = (sl.d_target < 0.0) ? -1.0 : 1.0;
             curr_d_target = sl.d_target;
@@ -980,6 +1050,8 @@ void LinearizedMpcController::compute_local_reference_shift(
             u_prev_ = {0.0, 0.0};
         }
         roadblock_latched_ids_.clear();
+    staggered_roadblock_latched_ids_.clear();
+        lateral_crossing_latched_ids_.clear();
         roadblock_reason_.clear();
         roadblock_s_barrier_ = std::nullopt;
         roadblock_stopped_latch_ = false;
@@ -1101,8 +1173,25 @@ void LinearizedMpcController::compute_local_reference_shift(
             active_chain_[chain_list[idx_g].id] = chain_list[idx_g];
         }
 
+        bool grp_has_max_ret = false;
+        double grp_max_ret = 1e9;
+        double grp_d_target = group_sign * max_A;
+        for (const auto& sl : slices) {
+            if (sl.s_rear <= grp_s_front) continue;
+            for (const auto& [b_l, b_h] : sl.blocked) {
+                if (grp_d_target >= b_l - 0.05 && grp_d_target <= b_h + 0.05) {
+                    double limit_ret = sl.s_rear - config::EGO_FRONT_OVERHANG_M - config::S_CURVE_APPROACH_MARGIN_M;
+                    if (!grp_has_max_ret || limit_ret < grp_max_ret) {
+                        grp_has_max_ret = true;
+                        grp_max_ret = limit_ret;
+                    }
+                }
+            }
+        }
+
         corridor_groups.push_back(CorridorGroup{
-            grp_s_rear, grp_s_front, group_sign, max_A, group_sign * max_A, grp_has_min_s, grp_min_s_app
+            grp_s_rear, grp_s_front, group_sign, max_A, grp_d_target, grp_has_min_s, grp_min_s_app,
+            grp_has_max_ret, grp_max_ret
         });
         i_start = i_end + 1;
     }
@@ -1136,14 +1225,56 @@ void LinearizedMpcController::compute_local_reference_shift(
         }
     }
 
+    std::vector<bool> grp_allow_cont(corridor_groups.size(), false);
+    if (!is_roadblock_) {
+        for (size_t gi = 0; gi < corridor_groups.size(); ++gi) {
+            const auto& grp = corridor_groups[gi];
+            double grp_s_hold_start = grp.s_rear - config::EGO_FRONT_OVERHANG_M - config::S_CURVE_APPROACH_MARGIN_M;
+            if (d_ego * grp.d_target > 0.0 &&
+                std::abs(d_ego) > 0.35 &&
+                grp.A_shift > 0.05 &&
+                (!grp.has_min_s_app_start || s_ego >= grp.min_s_app_start) &&
+                s_ego < grp_s_hold_start) {
+                double d_start = grp.side_sign * std::min(std::abs(d_ego), grp.A_shift);
+                bool mid_blocked = false;
+                for (const auto& sl : slices) {
+                    if (sl.s_front >= s_ego - 1.0 && sl.s_rear < grp.s_rear) {
+                        for (const auto& [b_l, b_h] : sl.blocked) {
+                            if (d_start >= b_l - 0.05 && d_start <= b_h + 0.05) {
+                                mid_blocked = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (mid_blocked) break;
+                }
+                grp_allow_cont[gi] = !mid_blocked;
+            }
+        }
+    }
+
     for (int k = 0; k < horizon_; ++k) {
         auto proj_k = math::project_to_frenet(x_ref[k], y_ref[k], x_traj_, y_traj_, theta_traj_, s_traj_, idx_ego);
         double max_pos_shift = 0.0;
         double min_neg_shift = 0.0;
 
-        for (const auto& grp : corridor_groups) {
+        for (size_t gi = 0; gi < corridor_groups.size(); ++gi) {
+            const auto& grp = corridor_groups[gi];
             double w = calc_span_obstacle_weight(
-                proj_k.s, grp.s_rear, grp.s_front, grp.has_min_s_app_start, grp.min_s_app_start);
+                proj_k.s, grp.s_rear, grp.s_front, grp.has_min_s_app_start, grp.min_s_app_start,
+                grp.has_max_s_ret_end, grp.max_s_ret_end);
+            double grp_s_hold_start = grp.s_rear - config::EGO_FRONT_OVERHANG_M - config::S_CURVE_APPROACH_MARGIN_M;
+            if (grp_allow_cont[gi] && proj_k.s <= grp_s_hold_start) {
+                double w_floor = std::clamp(std::abs(d_ego) / std::max(grp.A_shift, 0.1), 0.0, 1.0);
+                if (proj_k.s <= s_ego) {
+                    w = std::max(w, w_floor);
+                } else {
+                    double span = std::max(grp_s_hold_start - s_ego, 1.0);
+                    double u_cont = std::clamp((proj_k.s - s_ego) / span, 0.0, 1.0);
+                    double w_cont = w_floor + (1.0 - w_floor) * 0.5 * (1.0 - std::cos(M_PI * u_cont));
+                    w = std::max(w, w_cont);
+                }
+            }
             if (w > 1e-4) {
                 double val = w * grp.d_target;
                 if (val > max_pos_shift) max_pos_shift = val;
@@ -1295,11 +1426,23 @@ bool LinearizedMpcController::solve_qp_iteration(
     const int n_u = 2 * horizon_;
 
     // 1. Truyền trạng thái động học tuyến tính hóa X_k(U) = c_k + S_k * U dọc theo chân trời N bước
-    // Đảm bảo thỏa mãn chính xác tuyệt đối X_{k+1} = A_k X_k + B_k U_k + d_k
-    std::vector<std::array<double, 4>> c_vec(horizon_ + 1, {0.0, 0.0, 0.0, 0.0});
-    std::vector<std::array<std::vector<double>, 4>> S_mat(
-        horizon_ + 1, {std::vector<double>(n_u, 0.0), std::vector<double>(n_u, 0.0),
-                       std::vector<double>(n_u, 0.0), std::vector<double>(n_u, 0.0)});
+    // Tái sử dụng vùng đệm pre-allocated để tránh cấp phát heap ở vòng lặp 50Hz
+    if (static_cast<int>(c_vec_buf_.size()) != horizon_ + 1) {
+        c_vec_buf_.assign(horizon_ + 1, {0.0, 0.0, 0.0, 0.0});
+    } else {
+        for (auto& arr : c_vec_buf_) arr = {0.0, 0.0, 0.0, 0.0};
+    }
+    if (static_cast<int>(s_mat_buf_.size()) != horizon_ + 1 ||
+        s_mat_buf_[0][0].size() != static_cast<size_t>(n_u)) {
+        s_mat_buf_.assign(horizon_ + 1, {std::vector<double>(n_u, 0.0), std::vector<double>(n_u, 0.0),
+                                        std::vector<double>(n_u, 0.0), std::vector<double>(n_u, 0.0)});
+    } else {
+        for (auto& row4 : s_mat_buf_) {
+            for (auto& colvec : row4) std::fill(colvec.begin(), colvec.end(), 0.0);
+        }
+    }
+    auto& c_vec = c_vec_buf_;
+    auto& S_mat = s_mat_buf_;
 
     c_vec[0] = x_init;
 
@@ -1377,11 +1520,25 @@ bool LinearizedMpcController::solve_qp_iteration(
     auto idx_eps_obs   = [&](int m, int k) { return n_u + (2 + m) * horizon_ + k; };
 
     // Quy ước OSQP: min 0.5 * z^T P z + q^T z -> hạng tử w * (g^T U + r)^2 đóng góp P += 2*w*g*g^T, q += 2*w*r*g
-    std::vector<std::vector<double>> P(n_vars, std::vector<double>(n_vars, 0.0));
-    std::vector<double> q(n_vars, 0.0);
-    std::vector<std::vector<double>> A_cons(n_cons, std::vector<double>(n_vars, 0.0));
-    std::vector<double> l_cons(n_cons, -kInf);
-    std::vector<double> u_cons(n_cons,  kInf);
+    if (static_cast<int>(P_buf_.size()) != n_vars) {
+        P_buf_.assign(n_vars, std::vector<double>(n_vars, 0.0));
+        q_buf_.assign(n_vars, 0.0);
+        A_cons_buf_.assign(n_cons, std::vector<double>(n_vars, 0.0));
+        l_cons_buf_.assign(n_cons, -kInf);
+        u_cons_buf_.assign(n_cons,  kInf);
+        g_lat_buf_.assign(n_u, 0.0);
+    } else {
+        for (auto& r : P_buf_) std::fill(r.begin(), r.end(), 0.0);
+        std::fill(q_buf_.begin(), q_buf_.end(), 0.0);
+        for (auto& r : A_cons_buf_) std::fill(r.begin(), r.end(), 0.0);
+        std::fill(l_cons_buf_.begin(), l_cons_buf_.end(), -kInf);
+        std::fill(u_cons_buf_.begin(), u_cons_buf_.end(),  kInf);
+    }
+    auto& P = P_buf_;
+    auto& q = q_buf_;
+    auto& A_cons = A_cons_buf_;
+    auto& l_cons = l_cons_buf_;
+    auto& u_cons = u_cons_buf_;
 
     auto add_quadratic_term = [&](double weight, const std::vector<double>& g, double r, double lin_slope = 0.0) {
         if (weight <= 0.0 && lin_slope == 0.0) return;
@@ -1421,7 +1578,7 @@ bool LinearizedMpcController::solve_qp_iteration(
             double len_r = std::hypot(dx_r, dy_r);
             if (len_r > 1e-5) {
                 double inv_len = 1.0 / len_r;
-                std::vector<double> g_lat(n_u, 0.0);
+                auto& g_lat = g_lat_buf_;
                 for (int col = 0; col < n_u; ++col) {
                     g_lat[col] = (S_k[0][col] * dy_r - S_k[1][col] * dx_r) * inv_len;
                 }
@@ -1533,13 +1690,14 @@ bool LinearizedMpcController::solve_qp_iteration(
         std::vector<types::ObstacleFrenetOBB> ahead_obs;
         for (const auto& obs : obstacles) {
             double lon_rel = tx_ego * (obs.center_x - x_init[0]) + ty_ego * (obs.center_y - x_init[1]);
-            if (lon_rel >= -2.5) {
+            if (lon_rel + obs.extent_x >= -2.5) {
                 ahead_obs.push_back(obs);
             }
         }
         std::sort(ahead_obs.begin(), ahead_obs.end(), [&](const auto& a, const auto& b) {
-            return std::hypot(a.center_x - x_init[0], a.center_y - x_init[1]) <
-                   std::hypot(b.center_x - x_init[0], b.center_y - x_init[1]);
+            double da = std::max(0.0, std::hypot(a.center_x - x_init[0], a.center_y - x_init[1]) - a.extent_x);
+            double db = std::max(0.0, std::hypot(b.center_x - x_init[0], b.center_y - x_init[1]) - b.extent_x);
+            return da < db;
         });
         if (static_cast<int>(ahead_obs.size()) > max_obs) ahead_obs.resize(max_obs);
 
@@ -1633,12 +1791,12 @@ bool LinearizedMpcController::solve_qp_iteration(
     }
 
     qp_solver_.setup(n_vars, n_cons);
-    std::vector<double> z_flat;
     double qp_obj = 0.0;
-    if (!qp_solver_.solve_dense(P, q, A_cons, l_cons, u_cons, z_flat, &qp_obj) ||
-        static_cast<int>(z_flat.size()) < n_u) {
+    if (!qp_solver_.solve_dense(P, q, A_cons, l_cons, u_cons, z_flat_buf_, &qp_obj) ||
+        static_cast<int>(z_flat_buf_.size()) < n_u) {
         return false;
     }
+    const auto& z_flat = z_flat_buf_;
 
     out_u_opt.resize(horizon_);
     for (int k = 0; k < horizon_; ++k) {
@@ -1723,8 +1881,8 @@ MpcOutput LinearizedMpcController::solve(
         double d_stop = std::max(0.0, roadblock_barrier_dist_ - config::ROADBLOCK_SAFE_STOP_DIST_M);
         double curr_v = x_init[3];
 
-        // Chốt dừng tĩnh (roadblock_stopped_latch_ = true) khi v < 0.20 m/s hoặc d_stop <= 0.35m (SKILL.md Mục 5.2)
-        if (d_stop <= 0.35 || (curr_v < 0.20 && d_stop <= 12.0)) {
+        // Chốt dừng tĩnh (roadblock_stopped_latch_ = true) khi v < 0.20 m/s trong vùng gần vạch dừng (d_stop <= 2.5m) hoặc d_stop <= 0.35m
+        if (d_stop <= 0.35 || (curr_v < 0.20 && d_stop <= 2.5)) {
             roadblock_stopped_latch_ = true;
         }
 
@@ -1770,10 +1928,10 @@ MpcOutput LinearizedMpcController::solve(
             }
             // Tuyệt đối không cấp ga dương khi đang dừng Roadblock
             acc_m_s2 = std::min(0.0, acc_m_s2);
-            // Rate Limiter chống Jerk: |da| <= 0.45 m/s^2
+            // Rate Limiter chống Jerk theo dt_loop: |da/dt| <= 4.5 m/s^3 (tối đa 0.45 m/s^2 mỗi 0.10s)
             double prev_acc = std::min(0.0, u_prev_[1]);
-            acc_m_s2 = std::clamp(acc_m_s2, prev_acc - config::MAX_ACCEL_DELTA_PER_100MS,
-                                            prev_acc + config::MAX_ACCEL_DELTA_PER_100MS);
+            double max_da_rb = config::MAX_ACCEL_DELTA_PER_100MS * std::clamp(dt_loop / 0.10, 0.20, 1.0);
+            acc_m_s2 = std::clamp(acc_m_s2, prev_acc - max_da_rb, prev_acc + max_da_rb);
             u_opt[0][1] = acc_m_s2;
             u_prev_ = {steer_rad, acc_m_s2};
             shift_nominal_trajectory(x_opt, u_opt, dt_loop);

@@ -63,6 +63,7 @@ private:
     std::vector<bool> is_yellow_solid_traj_;
     size_t n_pts_{0};
     bool has_precomputed_map_{false};
+    std::string traj_sig_;
 };
 
 } // namespace av::perception

@@ -67,7 +67,7 @@ private:
 
     int img_w_;
     int img_h_;
-    double hold_timer_s_{config::YELLOW_SOLID_HOLD_TIME_S};
+    double hold_timer_s_{0.0};
     const double hold_max_time_s_{config::YELLOW_SOLID_HOLD_TIME_S};
     double last_valid_road_min_{config::STANDARD_ROAD_MIN_M};
     double last_valid_road_max_{config::STANDARD_ROAD_MAX_M};

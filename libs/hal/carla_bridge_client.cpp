@@ -18,6 +18,32 @@
 namespace av::hal {
 
 #pragma pack(push, 1)
+struct WireVehicleStatePkt {
+    uint64_t timestamp_ns{0};
+    uint32_t sequence_id{0};
+    double x{0.0};
+    double y{0.0};
+    double yaw_rad{0.0};
+    double velocity_m_s{0.0};
+    double current_steer{0.0};
+    double acceleration_m_s2{0.0};
+    double jerk_m_s3{0.0};
+    uint8_t is_valid{0};
+};
+
+struct WireRawActorPkt {
+    int32_t id{0};
+    double x{0.0};
+    double y{0.0};
+    double z{0.0};
+    double yaw_rad{0.0};
+    double extent_x{2.4};
+    double extent_y{1.0};
+    double vx{0.0};
+    double vy{0.0};
+    uint8_t is_vehicle{1};
+};
+
 struct BridgeMapCamHeader {
     double map_road_min{-0.45};
     double map_road_max{3.90};
@@ -57,6 +83,9 @@ struct ActuatorTelemetryPkt {
     double horizon_y[types::MPC_HORIZON]{};
 };
 #pragma pack(pop)
+
+static_assert(sizeof(WireVehicleStatePkt) == 69, "WireVehicleStatePkt must match CARL wire layout (69 bytes)");
+static_assert(sizeof(WireRawActorPkt) == 69, "WireRawActorPkt must match CARL wire layout (69 bytes)");
 
 CarlaBridgeClient::CarlaBridgeClient() {
 #ifdef _WIN32
@@ -189,14 +218,14 @@ bool CarlaBridgeClient::read_vehicle_state(types::VehicleStateData& state,
     };
 
     auto unpack_camera_if_present = [&](const std::vector<char>& pkt_buf, uint32_t pkt_len) {
-        if (pkt_len < sizeof(types::VehicleStateData) + sizeof(BridgeMapCamHeader) + sizeof(uint32_t)) return;
-        size_t off = sizeof(types::VehicleStateData);
+        if (pkt_len < sizeof(WireVehicleStatePkt) + sizeof(BridgeMapCamHeader) + sizeof(uint32_t)) return;
+        size_t off = sizeof(WireVehicleStatePkt);
         BridgeMapCamHeader mc{};
         std::memcpy(&mc, pkt_buf.data() + off, sizeof(BridgeMapCamHeader));
         off += sizeof(BridgeMapCamHeader);
         uint32_t n_act = 0;
         std::memcpy(&n_act, pkt_buf.data() + off, sizeof(uint32_t));
-        off += sizeof(uint32_t) + static_cast<size_t>(n_act) * sizeof(perception::RawActorData);
+        off += sizeof(uint32_t) + static_cast<size_t>(n_act) * sizeof(WireRawActorPkt);
         if (mc.has_cam_frame && off + types::CAM_SHM_BYTES <= pkt_len) {
             std::memcpy(cached_cam_rgb_.data(), pkt_buf.data() + off, types::CAM_SHM_BYTES);
             has_cached_cam_ = true;
@@ -241,11 +270,22 @@ bool CarlaBridgeClient::read_vehicle_state(types::VehicleStateData& state,
         unpack_camera_if_present(buf, payload_len);
     }
 
-    // 1. Unpack VehicleStateData
+    // 1. Unpack VehicleStateData từ WireVehicleStatePkt (wire boundary 69B -> aligned struct)
     size_t offset = 0;
-    if (payload_len < sizeof(types::VehicleStateData)) return false;
-    std::memcpy(&state, buf.data(), sizeof(types::VehicleStateData));
-    offset += sizeof(types::VehicleStateData);
+    if (payload_len < sizeof(WireVehicleStatePkt)) return false;
+    WireVehicleStatePkt wire_st{};
+    std::memcpy(&wire_st, buf.data(), sizeof(WireVehicleStatePkt));
+    state.timestamp_ns = wire_st.timestamp_ns;
+    state.sequence_id = wire_st.sequence_id;
+    state.x = wire_st.x;
+    state.y = wire_st.y;
+    state.yaw_rad = wire_st.yaw_rad;
+    state.velocity_m_s = wire_st.velocity_m_s;
+    state.current_steer = wire_st.current_steer;
+    state.acceleration_m_s2 = wire_st.acceleration_m_s2;
+    state.jerk_m_s3 = wire_st.jerk_m_s3;
+    state.is_valid = wire_st.is_valid;
+    offset += sizeof(WireVehicleStatePkt);
 
     // 2. Unpack BridgeMapCamHeader (nếu gói tin từ Bridge có kèm dữ liệu OpenDRIVE + Camera)
     BridgeMapCamHeader mc_hdr{};
@@ -254,17 +294,29 @@ bool CarlaBridgeClient::read_vehicle_state(types::VehicleStateData& state,
         offset += sizeof(BridgeMapCamHeader);
     }
 
-    // 3. Unpack Actors
+    // 3. Unpack Actors từ WireRawActorPkt (wire boundary 69B -> aligned struct)
     if (offset + sizeof(uint32_t) <= payload_len) {
         uint32_t num_actors = 0;
         std::memcpy(&num_actors, buf.data() + offset, sizeof(uint32_t));
         offset += sizeof(uint32_t);
 
         for (uint32_t i = 0; i < num_actors; ++i) {
-            if (offset + sizeof(perception::RawActorData) <= payload_len) {
-                perception::RawActorData act;
-                std::memcpy(&act, buf.data() + offset, sizeof(perception::RawActorData));
-                offset += sizeof(perception::RawActorData);
+            if (offset + sizeof(WireRawActorPkt) <= payload_len) {
+                WireRawActorPkt wire_act{};
+                std::memcpy(&wire_act, buf.data() + offset, sizeof(WireRawActorPkt));
+                offset += sizeof(WireRawActorPkt);
+
+                perception::RawActorData act{};
+                act.id = wire_act.id;
+                act.x = wire_act.x;
+                act.y = wire_act.y;
+                act.z = wire_act.z;
+                act.yaw_rad = wire_act.yaw_rad;
+                act.extent_x = wire_act.extent_x;
+                act.extent_y = wire_act.extent_y;
+                act.vx = wire_act.vx;
+                act.vy = wire_act.vy;
+                act.is_vehicle = wire_act.is_vehicle;
                 out_actors.push_back(act);
             }
         }

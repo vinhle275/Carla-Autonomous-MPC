@@ -30,9 +30,8 @@ enum class LineType : uint8_t {
     SOLID = 2                   // Vạch nét liền (cấm lấn, phạt nghiêm ngặt)
 };
 
-#pragma pack(push, 1)
 /// @brief Dữ liệu trạng thái xe từ Process 1 (PAIO) gửi sang Process 2 (Core) - Chu kỳ 50Hz
-struct VehicleStateData {
+struct alignas(8) VehicleStateData {
     uint64_t timestamp_ns{0};
     uint32_t sequence_id{0};
     double x{0.0};              // Tọa độ toàn cục X (m)
@@ -46,7 +45,7 @@ struct VehicleStateData {
 };
 
 /// @brief Dữ liệu thô của một Actor vật cản thu nhận từ CARLA / Sensor
-struct RawActorPacket {
+struct alignas(8) RawActorPacket {
     int32_t id{0};
     double x{0.0};
     double y{0.0};
@@ -60,7 +59,7 @@ struct RawActorPacket {
 };
 
 /// @brief Dữ liệu cảm biến nhận thức (Actors + OpenDRIVE Map + Front Hood-Cam RGB) truyền qua Zero-Copy Shared Memory từ P1 sang P2
-struct PerceptionSensorData {
+struct alignas(8) PerceptionSensorData {
     uint64_t timestamp_ns{0};
     uint32_t sequence_id{0};
     uint32_t num_actors{0};
@@ -75,7 +74,6 @@ struct PerceptionSensorData {
     std::array<uint8_t, CAM_SHM_BYTES> cam_rgb{};
     uint8_t is_valid{0};
 };
-#pragma pack(pop)
 
 /// @brief Lệnh điều khiển cơ cấu chấp hành & Telemetry HUD từ Process 2 (Core) gửi sang Process 1 (PAIO) - Chu kỳ 50Hz/100Hz
 struct alignas(8) ActuatorCommandData {
@@ -116,7 +114,7 @@ struct alignas(8) ActuatorCommandData {
 };
 
 /// @brief Thông số hình học OBB 2D của vật cản trong hệ tọa độ Frenet (s, d) & Trạng thái chuỗi né
-struct ObstacleFrenetOBB {
+struct alignas(8) ObstacleFrenetOBB {
     int32_t id{0};
     double s_rear{0.0};            // Tọa độ dọc mép sau (m)
     double s_front{0.0};           // Tọa độ dọc mép trước (m)
@@ -142,6 +140,7 @@ struct ObstacleFrenetOBB {
     bool has_min_s_app_start{false};
     bool affects_lane{false};      // Vật cản có chắn tim làn hiện tại (<= 1.35m) hay không
     bool is_moving{false};         // Vật cản đang di chuyển
+    bool ever_moved{false};        // Vật cản từng có vận tốc vượt ngưỡng (chống quên khi vừa phanh lại)
     bool is_lateral_crossing{false};// Đang di chuyển cắt ngang qua lại
     bool is_vehicle{true};         // Là xe ô tô hay cọc tiêu/chướng ngại nhỏ
 };

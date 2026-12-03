@@ -2,6 +2,7 @@
 #include "common/frenet_utils.hpp"
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <fstream>
 #include <sstream>
 #include <iostream>
@@ -17,6 +18,11 @@ void RoadCorridorTracker::build_trajectory_corridor(const std::vector<double>& x
                                                     const std::vector<double>& s_traj) {
     n_pts_ = x_traj.size();
     if (n_pts_ == 0) return;
+
+    char sig_buf[128];
+    std::snprintf(sig_buf, sizeof(sig_buf), "%zu:%.3f,%.3f->%.3f,%.3f",
+                  n_pts_, x_traj.front(), y_traj.front(), x_traj.back(), y_traj.back());
+    traj_sig_ = sig_buf;
 
     if (s_traj.size() == n_pts_) {
         s_traj_ = s_traj;
@@ -71,7 +77,20 @@ bool RoadCorridorTracker::load_opendrive_corridor_cache(const std::string& cache
     std::string line;
     while (std::getline(ifs, line)) {
         if (line.empty()) continue;
-        if (line[0] == '#' || (line[0] >= 'a' && line[0] <= 'z') || (line[0] >= 'A' && line[0] <= 'Z')) {
+        if (line[0] == '#') {
+            auto pos = line.find("traj_sig=");
+            if (pos != std::string::npos) {
+                std::string file_sig = line.substr(pos + 9);
+                while (!file_sig.empty() && (file_sig.back() == '\r' || file_sig.back() == '\n' || file_sig.back() == ' ')) {
+                    file_sig.pop_back();
+                }
+                if (!traj_sig_.empty() && file_sig != traj_sig_) {
+                    return false;
+                }
+            }
+            continue;
+        }
+        if ((line[0] >= 'a' && line[0] <= 'z') || (line[0] >= 'A' && line[0] <= 'Z')) {
             continue; // Bỏ qua dòng header
         }
         std::stringstream ss(line);
@@ -111,7 +130,7 @@ void RoadCorridorTracker::update_live_map_bounds(size_t current_idx,
                                                  double map_road_min,
                                                  double map_road_max,
                                                  bool map_is_yellow_solid,
-                                                 bool /*is_junction*/) {
+                                                 bool is_junction) {
     if (n_pts_ == 0 || current_idx >= n_pts_) return;
 
     // Nếu chưa nạp được bảng OpenDRIVE toàn cục, thử nạp lại ngay khi Bridge vừa khởi tạo xong
@@ -121,8 +140,17 @@ void RoadCorridorTracker::update_live_map_bounds(size_t current_idx,
         }
     } else {
         // Khi đã có bảng tiền tính toán OpenDRIVE toàn cục (giống 100% src/road_corridor.py),
-        // TUYỆT ĐỐI KHÔNG ghi đè biên của waypoint hiện tại lên các waypoint phía trước,
-        // để giữ nguyên độ dịch chuyển làn chéo (delta_min, delta_max) và biên tại vị trí vật cản!
+        // TUYỆT ĐỐI KHÔNG ghi đè biên của waypoint hiện tại lên các waypoint phía trước.
+        return;
+    }
+
+    // Bảo vệ hành lang qua giao lộ (Junction Corridor Preservation): giữ nguyên biên hợp lệ từ waypoint trước
+    if (is_junction) {
+        if (current_idx > 0) {
+            road_min_traj_[current_idx] = road_min_traj_[current_idx - 1];
+            road_max_traj_[current_idx] = road_max_traj_[current_idx - 1];
+            is_yellow_solid_traj_[current_idx] = is_yellow_solid_traj_[current_idx - 1];
+        }
         return;
     }
 

@@ -36,5 +36,6 @@ dist/
 *~
 .DS_Store
 
-# Logs
+# Logs & Telemetry Output
 *.log
+simulation_telemetry.csv

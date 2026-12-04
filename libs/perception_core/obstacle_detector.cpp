@@ -20,6 +20,7 @@ ObstacleDetector::ObstacleDetector(double detection_range, double fov_deg,
 void ObstacleDetector::clear_memory() {
     tracked_obstacles_.clear();
     prev_positions_.clear();
+    ever_moved_ids_.clear();
 }
 
 std::pair<double, double> ObstacleDetector::get_closest_point_on_obb(double px, double py,
@@ -127,6 +128,10 @@ std::vector<types::ObstacleFrenetOBB> ObstacleDetector::process_scan(
             obb.extent_x = hl;
             obb.extent_y = hw;
             obb.is_moving = (std::hypot(vx, vy) > config::DANGER_MOVING_SPEED_THRESHOLD_MS);
+            if (obb.is_moving) {
+                ever_moved_ids_.insert(actor.id);
+            }
+            obb.ever_moved = (ever_moved_ids_.count(actor.id) > 0);
             obb.is_vehicle = (actor.is_vehicle != 0);
 
             // Nhận diện vật cản cắt ngang đường: |v_d| >= 1.5 m/s, |v_d| >= 1.5 * |v_s| và |v_s| < 3.0 m/s
@@ -138,7 +143,7 @@ std::vector<types::ObstacleFrenetOBB> ObstacleDetector::process_scan(
         }
     }
 
-    // Cập nhật lại tọa độ Frenet cho các track trong bộ nhớ tạm thời khuất FOV & xóa track đã lùi sau lưng hoặc ra ngoài tầm
+    // Cập nhật lại tọa độ Frenet & vận tốc cho các track trong bộ nhớ tạm thời khuất FOV & xóa track đã vượt qua
     std::unordered_map<int32_t, RawActorData> raw_by_id;
     for (const auto& a : raw_actors) {
         raw_by_id[a.id] = a;
@@ -154,6 +159,19 @@ std::vector<types::ObstacleFrenetOBB> ObstacleDetector::process_scan(
                 continue;
             }
             const auto& act_now = raw_by_id[tid];
+            double vx = act_now.vx;
+            double vy = act_now.vy;
+            if (prev_positions_.count(tid) && dt > 1e-4) {
+                double dx_p = act_now.x - prev_positions_[tid].first;
+                double dy_p = act_now.y - prev_positions_[tid].second;
+                double sp_est = std::hypot(dx_p, dy_p) / dt;
+                if (sp_est > std::hypot(vx, vy) && sp_est < 40.0) {
+                    vx = dx_p / dt;
+                    vy = dy_p / dt;
+                }
+            }
+            prev_positions_[tid] = {act_now.x, act_now.y};
+
             obs.center_x = act_now.x;
             obs.center_y = act_now.y;
             obs.box_yaw = act_now.yaw_rad;
@@ -167,6 +185,20 @@ std::vector<types::ObstacleFrenetOBB> ObstacleDetector::process_scan(
             double angle_now = std::atan2(dy, dx);
             double rel_angle_now = math::normalize_angle(angle_now - ego_yaw_rad);
             double d_long_now = dist_now * std::cos(rel_angle_now);
+
+            auto proj_o = math::project_to_frenet(obs.center_x, obs.center_y, x_traj, y_traj, theta_traj, s_traj, current_idx);
+            obs.vx = vx;
+            obs.vy = vy;
+            obs.v_s = vx * proj_o.tx + vy * proj_o.ty;
+            obs.v_d = vx * proj_o.nx + vy * proj_o.ny;
+            obs.is_moving = (std::hypot(vx, vy) > config::DANGER_MOVING_SPEED_THRESHOLD_MS);
+            if (obs.is_moving) {
+                ever_moved_ids_.insert(tid);
+            }
+            obs.ever_moved = (ever_moved_ids_.count(tid) > 0);
+            obs.is_lateral_crossing = (std::abs(obs.v_d) >= 1.5 &&
+                                       std::abs(obs.v_d) >= 1.5 * std::abs(obs.v_s) &&
+                                       std::abs(obs.v_s) < 3.0);
 
             math::compute_obb_frenet_bounds(obs.center_x, obs.center_y, obs.box_yaw,
                                             obs.extent_x, obs.extent_y,
@@ -184,6 +216,7 @@ std::vector<types::ObstacleFrenetOBB> ObstacleDetector::process_scan(
     for (int32_t tid : to_delete) {
         tracked_obstacles_.erase(tid);
         prev_positions_.erase(tid);
+        ever_moved_ids_.erase(tid);
     }
 
     std::vector<types::ObstacleFrenetOBB> result;

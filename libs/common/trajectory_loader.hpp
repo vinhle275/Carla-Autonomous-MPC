@@ -49,6 +49,7 @@ struct MovingObstacleWaypoint {
     double x{0.0};
     double y{0.0};
     double speed_m_s{9.0};
+    double trigger_dist_m{0.0};
 };
 
 class TrajectoryLoader {
@@ -123,6 +124,61 @@ public:
             traj.s[i] = traj.s[i - 1] + std::hypot(dx, dy);
         }
 
+        // Làm mượt vận tốc vào cua theo độ cong dây cung hiệu dụng & quy hoạch Forward-Backward (đồng bộ help_functions.py)
+        if (override_v_ref && traj.x.size() > 50) {
+            size_t n = traj.x.size();
+            std::vector<double> ds_step(n, 0.1);
+            for (size_t i = 0; i + 1 < n; ++i) {
+                ds_step[i] = std::hypot(traj.x[i + 1] - traj.x[i], traj.y[i + 1] - traj.y[i]);
+            }
+            ds_step[n - 1] = ds_step[n - 2];
+
+            constexpr int win_k = 35;
+            constexpr int pad_k = win_k / 2;
+            std::vector<double> kappa_eff(n, 0.0);
+            for (size_t i = 0; i < n; ++i) {
+                size_t i_lo = (i >= static_cast<size_t>(pad_k)) ? (i - pad_k) : 0;
+                size_t i_hi = std::min(n - 1, i + pad_k);
+                double dth = std::abs(traj.theta[i_hi] - traj.theta[i_lo]);
+                double ds = std::max(traj.s[i_hi] - traj.s[i_lo], 1.0);
+                kappa_eff[i] = dth / ds;
+            }
+
+            constexpr double a_lat_comfort = 4.2;
+            double v_max_target = *std::max_element(traj.v.begin(), traj.v.end());
+            double v_min_corner = std::min(6.0, v_max_target);
+            std::vector<double> v_smooth(n, v_max_target);
+            for (size_t i = 0; i < n; ++i) {
+                double vc = std::sqrt(a_lat_comfort / std::max(kappa_eff[i], 1e-4));
+                v_smooth[i] = std::clamp(vc, v_min_corner, v_max_target);
+            }
+
+            // Chỉ làm phẳng "hố kép" (valley fill) bên trong phạm vi khúc cua (kappa_eff > 0.03)
+            constexpr int pad_m = 30;
+            std::vector<double> v_valley = v_smooth;
+            for (size_t i = 0; i < n; ++i) {
+                if (kappa_eff[i] > 0.03) {
+                    size_t j_lo = (i >= static_cast<size_t>(pad_m)) ? (i - pad_m) : 0;
+                    size_t j_hi = std::min(n - 1, i + pad_m);
+                    double vmin = v_smooth[i];
+                    for (size_t j = j_lo; j <= j_hi; ++j) {
+                        vmin = std::min(vmin, v_smooth[j]);
+                    }
+                    v_valley[i] = vmin;
+                }
+            }
+
+            constexpr double a_dec_smooth = 3.5;
+            constexpr double a_acc_smooth = 4.5;
+            for (int i = static_cast<int>(n) - 2; i >= 0; --i) {
+                v_valley[i] = std::min(v_valley[i], std::sqrt(v_valley[i + 1] * v_valley[i + 1] + 2.0 * a_dec_smooth * ds_step[i]));
+            }
+            for (size_t i = 1; i < n; ++i) {
+                v_valley[i] = std::min(v_valley[i], std::sqrt(v_valley[i - 1] * v_valley[i - 1] + 2.0 * a_acc_smooth * ds_step[i - 1]));
+            }
+            traj.v = std::move(v_valley);
+        }
+
         // Kiểm tra quỹ đạo khép kín
         double end_dist = std::hypot(traj.x.back() - traj.x.front(), traj.y.back() - traj.y.front());
         traj.is_closed_loop = (end_dist < 2.0);
@@ -190,6 +246,7 @@ public:
                     mw.x = std::stod(tokens[2]);
                     mw.y = std::stod(tokens[3]);
                     mw.speed_m_s = std::stod(tokens[4]);
+                    mw.trigger_dist_m = (tokens.size() >= 6 && !tokens[5].empty()) ? std::stod(tokens[5]) : 0.0;
                     wps.push_back(mw);
                 } catch (...) {}
             }

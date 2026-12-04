@@ -21,10 +21,10 @@ std::array<Point2D, 4> CollisionDangerZone::get_danger_zone_corners_world(double
     double hw = zone_width_ / 2.0;
 
     return {
-        Point2D{center_x - hl * t_vec.x - hw * n_vec.x, center_y - hl * t_vec.y - hw * n_vec.y}, // rear-right
-        Point2D{center_x + hl * t_vec.x - hw * n_vec.x, center_y + hl * t_vec.y - hw * n_vec.y}, // front-right
-        Point2D{center_x + hl * t_vec.x + hw * n_vec.x, center_y + hl * t_vec.y + hw * n_vec.y}, // front-left
-        Point2D{center_x - hl * t_vec.x + hw * n_vec.x, center_y - hl * t_vec.y + hw * n_vec.y}  // rear-left
+        Point2D{center_x - hl * t_vec.x - hw * n_vec.x, center_y - hl * t_vec.y - hw * n_vec.y}, // rear-left (n_vec points right)
+        Point2D{center_x + hl * t_vec.x - hw * n_vec.x, center_y + hl * t_vec.y - hw * n_vec.y}, // front-left
+        Point2D{center_x + hl * t_vec.x + hw * n_vec.x, center_y + hl * t_vec.y + hw * n_vec.y}, // front-right
+        Point2D{center_x - hl * t_vec.x + hw * n_vec.x, center_y - hl * t_vec.y + hw * n_vec.y}  // rear-right
     };
 }
 

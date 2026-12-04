@@ -103,7 +103,8 @@ LaneDetectionResult YellowLineDetector::detect_from_rgb_image(
 
     auto t_start = std::chrono::steady_clock::now();
 
-    if (!rgb_data || width <= 0 || height <= 0) {
+    const double heading_err = std::abs(math::normalize_angle(ego_yaw_rad - ref_theta));
+    if (!rgb_data || width <= 0 || height <= 0 || heading_err > 0.12) {
         auto fallback = detect_from_features(ego_x, ego_y, ego_yaw_rad, ref_x, ref_y, ref_theta,
                                              map_has_yellow_solid, is_roadblock, is_junction, dt,
                                              map_road_min, map_road_max);
@@ -143,6 +144,7 @@ LaneDetectionResult YellowLineDetector::detect_from_rgb_image(
     int u_horizon = 0, v_horizon = 0;
     ground_to_pixel(BEV_X_MAX, 0.0, width, height, u_horizon, v_horizon);
     int min_valid_v = std::max(0, v_horizon - 2);
+    int bev_w_count = 0;
 
     for (int r = 0; r < BEV_H; ++r) {
         double X = BEV_X_MAX - r * BEV_RES;
@@ -163,6 +165,7 @@ LaneDetectionResult YellowLineDetector::detect_from_rgb_image(
                 bev_y[r * BEV_W + c] = 1;
             } else if (v_val >= white_v_thresh && s_val <= config::WHITE_S_HIGH) {
                 bev_w[r * BEV_W + c] = 1;
+                bev_w_count++;
             }
         }
     }
@@ -228,7 +231,7 @@ LaneDetectionResult YellowLineDetector::detect_from_rgb_image(
             }
         }
 
-        constexpr int n_win = 18;
+        constexpr int n_win = config::YELLOW_NWIN;
         int win_h = BEV_H / n_win;
         int margin = static_cast<int>(0.65 / BEV_RES);
         std::vector<DetectedBeVLine> out_lines;
@@ -346,7 +349,7 @@ LaneDetectionResult YellowLineDetector::detect_from_rgb_image(
             }
 
             double d_ego_m = col_at_ego * BEV_RES - BEV_LAT;
-            types::LineType ltype = (fill >= 0.68) ? types::LineType::SOLID : types::LineType::DASHED;
+            types::LineType ltype = (fill >= config::YELLOW_SOLID_FILL_RATIO) ? types::LineType::SOLID : types::LineType::DASHED;
             out_lines.push_back({d_ego_m, is_yellow_mask, ltype, fill});
         }
         return out_lines;
@@ -391,7 +394,7 @@ LaneDetectionResult YellowLineDetector::detect_from_rgb_image(
         }
     }
 
-    bool cv_rejected = (n_yellow >= 2 || yellow_on_right || white_only.size() >= 5 || close_white_pairs >= 2);
+    bool cv_rejected = (bev_w_count > 3400 || n_yellow >= 2 || yellow_on_right || white_only.size() >= 5 || close_white_pairs >= 2);
 
     LaneDetectionResult res;
     if (!cv_rejected && !merged.empty()) {
@@ -483,12 +486,13 @@ LaneDetectionResult YellowLineDetector::detect_from_rgb_image(
         ema_min_ += d_map_min;
         ema_max_ += d_map_max;
 
-        if (std::abs(res.road_min_m - ema_min_) > 2.5) {
+        const bool allow_fast_snap = (res.source != "CV");
+        if (allow_fast_snap && std::abs(res.road_min_m - ema_min_) > 2.5) {
             ema_min_ = res.road_min_m;
         } else {
             ema_min_ += EMA_ALPHA * (res.road_min_m - ema_min_);
         }
-        if (std::abs(res.road_max_m - ema_max_) > 2.5) {
+        if (allow_fast_snap && std::abs(res.road_max_m - ema_max_) > 2.5) {
             ema_max_ = res.road_max_m;
         } else {
             ema_max_ += EMA_ALPHA * (res.road_max_m - ema_max_);
@@ -507,7 +511,7 @@ LaneDetectionResult YellowLineDetector::detect_from_rgb_image(
 LaneDetectionResult YellowLineDetector::detect_from_features(
     double ego_x, double ego_y, double /*ego_yaw_rad*/,
     double ref_x, double ref_y, double ref_theta,
-    bool map_has_yellow_solid, bool /*is_roadblock*/, bool /*is_junction*/, double /*dt*/,
+    bool map_has_yellow_solid, bool is_roadblock, bool is_junction, double dt,
     double map_road_min, double map_road_max) {
 
     LaneDetectionResult res;
@@ -517,21 +521,41 @@ LaneDetectionResult YellowLineDetector::detect_from_features(
     double ny = std::cos(ref_theta);
     double d_lat = (ego_x - ref_x) * nx + (ego_y - ref_y) * ny;
 
-    double d_left = map_road_min - config::R_CLEARANCE_EDGE;
-    res.road_min_m = std::min(map_road_min, config::STANDARD_ROAD_MIN_M);
-    res.road_max_m = std::max(map_road_max, 0.45);
+    double cand_min = std::min(map_road_min, config::STANDARD_ROAD_MIN_M);
+    double cand_max = std::max(map_road_max, 0.45);
     res.confidence = 0.0; // _map_fallback giữ confidence = 0.0 để phân biệt với CV thực
     res.source = "MAP";
 
-    if (map_has_yellow_solid) {
+    if (map_has_yellow_solid && !is_junction) {
+        hold_timer_s_ = hold_max_time_s_;
+        last_valid_road_min_ = cand_min;
+        last_valid_road_max_ = cand_max;
+        res.road_min_m = cand_min;
+        res.road_max_m = cand_max;
         res.is_yellow_solid = true;
         res.line_type = types::LineType::SOLID;
-        res.d_yellow_line_m = std::max(0.0, d_lat - d_left);
     } else {
-        res.is_yellow_solid = false;
-        res.line_type = types::LineType::NONE;
-        res.d_yellow_line_m = std::max(0.0, d_lat - d_left);
+        if (!is_roadblock && dt > 0.0) {
+            hold_timer_s_ = std::max(0.0, hold_timer_s_ - dt);
+        }
+        if (is_junction || hold_timer_s_ > 0.0) {
+            // Bảo toàn biên vạch vàng & hành lang hợp lệ khi qua giao lộ hoặc bị che khuất tạm thời
+            res.road_min_m = last_valid_road_min_;
+            res.road_max_m = is_junction ? last_valid_road_max_ : cand_max;
+            res.is_yellow_solid = true;
+            res.line_type = types::LineType::SOLID;
+        } else {
+            res.road_min_m = cand_min;
+            res.road_max_m = cand_max;
+            last_valid_road_min_ = cand_min;
+            last_valid_road_max_ = cand_max;
+            res.is_yellow_solid = false;
+            res.line_type = types::LineType::NONE;
+        }
     }
+
+    double d_left = res.road_min_m - config::R_CLEARANCE_EDGE;
+    res.d_yellow_line_m = std::max(0.0, d_lat - d_left);
 
     return res;
 }

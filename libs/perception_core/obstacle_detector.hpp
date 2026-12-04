@@ -7,6 +7,7 @@
 
 #include <vector>
 #include <unordered_map>
+#include <unordered_set>
 #include <cmath>
 #include "common/autosar_types.hpp"
 #include "common/config_constants.hpp"
@@ -47,6 +48,7 @@ private:
 
     std::unordered_map<int32_t, types::ObstacleFrenetOBB> tracked_obstacles_;
     std::unordered_map<int32_t, std::pair<double, double>> prev_positions_;
+    std::unordered_set<int32_t> ever_moved_ids_;
 };
 
 } // namespace av::perception

@@ -75,7 +75,10 @@ std::string resolve_bridge_script() {
 
 // Hàm khởi động CARLA Bridge Daemon (kèm Cockpit Viewer) nếu chưa có
 bool launch_carla_bridge_daemon(const std::string& carla_host, int carla_port, int bridge_port,
-                                bool with_obstacles, bool with_viewer) {
+                                bool with_obstacles, bool with_viewer,
+                                const std::string& traj_path = "",
+                                const std::string& obs_path = "",
+                                const std::string& mobs_path = "") {
     std::string obs_flag = with_obstacles ? "--with-obstacles" : "--no-obstacles";
     std::string viewer_flag = with_viewer ? "--viewer" : "--no-viewer";
     std::string script_path = resolve_bridge_script();
@@ -106,6 +109,9 @@ bool launch_carla_bridge_daemon(const std::string& carla_host, int carla_port, i
                       carla_host + " --port " + std::to_string(carla_port) +
                       " --bridge-port " + std::to_string(bridge_port) + " " +
                       obs_flag + " " + viewer_flag;
+    if (!traj_path.empty()) cmd += " --traj \"" + traj_path + "\"";
+    if (!obs_path.empty()) cmd += " --obs \"" + obs_path + "\"";
+    if (!mobs_path.empty()) cmd += " --moving-obs \"" + mobs_path + "\"";
 
     std::cout << "[SYSTEM] Đang tự động khởi chạy CARLA Simulation Adapter & Cockpit Viewer: " << cmd << std::endl;
 
@@ -147,17 +153,29 @@ bool launch_carla_bridge_daemon(const std::string& carla_host, int carla_port, i
             }
         }
 
-        char* const args[] = {
+        std::vector<char*> arg_ptrs = {
             const_cast<char*>(py_bin.c_str()),
             const_cast<char*>(script_path.c_str()),
             const_cast<char*>("--host"), const_cast<char*>(carla_host.c_str()),
             const_cast<char*>("--port"), const_cast<char*>(p_port.c_str()),
             const_cast<char*>("--bridge-port"), const_cast<char*>(b_port.c_str()),
             const_cast<char*>(obs_flag.c_str()),
-            const_cast<char*>(viewer_flag.c_str()),
-            nullptr
+            const_cast<char*>(viewer_flag.c_str())
         };
-        execvp(args[0], args);
+        if (!traj_path.empty()) {
+            arg_ptrs.push_back(const_cast<char*>("--traj"));
+            arg_ptrs.push_back(const_cast<char*>(traj_path.c_str()));
+        }
+        if (!obs_path.empty()) {
+            arg_ptrs.push_back(const_cast<char*>("--obs"));
+            arg_ptrs.push_back(const_cast<char*>(obs_path.c_str()));
+        }
+        if (!mobs_path.empty()) {
+            arg_ptrs.push_back(const_cast<char*>("--moving-obs"));
+            arg_ptrs.push_back(const_cast<char*>(mobs_path.c_str()));
+        }
+        arg_ptrs.push_back(nullptr);
+        execvp(arg_ptrs[0], arg_ptrs.data());
         _exit(1);
     } else if (pid > 0) {
         g_bridge_pid = pid;
@@ -211,6 +229,8 @@ int main(int argc, char* argv[]) {
               << "====================================================================" << std::endl;
 
     std::string traj_path = "configs/trajectories/reference_trajectory.csv";
+    std::string obs_path;
+    std::string mobs_path;
     std::string carla_host = "127.0.0.1";
     int carla_port = 2000;
     int bridge_port = 20050;
@@ -220,6 +240,8 @@ int main(int argc, char* argv[]) {
     for (int i = 1; i < argc; ++i) {
         std::string arg = argv[i];
         if (arg == "--traj" && i + 1 < argc) traj_path = argv[++i];
+        else if (arg == "--obs" && i + 1 < argc) obs_path = argv[++i];
+        else if (arg == "--moving-obs" && i + 1 < argc) mobs_path = argv[++i];
         else if (arg == "--host" && i + 1 < argc) carla_host = argv[++i];
         else if (arg == "--port" && i + 1 < argc) carla_port = std::stoi(argv[++i]);
         else if (arg == "--bridge-port" && i + 1 < argc) bridge_port = std::stoi(argv[++i]);
@@ -229,20 +251,23 @@ int main(int argc, char* argv[]) {
         else if (arg == "--no-viewer") with_viewer = false;
     }
 
-    // Tự động kiểm tra đường dẫn file quỹ đạo nếu chạy từ build/
-    {
-        FILE* fp = fopen(traj_path.c_str(), "r");
+    auto resolve_csv = [](std::string& p) {
+        if (p.empty()) return;
+        FILE* fp = fopen(p.c_str(), "r");
         if (fp) {
             fclose(fp);
         } else {
-            std::string alt = "../" + traj_path;
+            std::string alt = "../" + p;
             FILE* fp_alt = fopen(alt.c_str(), "r");
             if (fp_alt) {
                 fclose(fp_alt);
-                traj_path = alt;
+                p = alt;
             }
         }
-    }
+    };
+    resolve_csv(traj_path);
+    resolve_csv(obs_path);
+    resolve_csv(mobs_path);
 
     auto traj = data::TrajectoryLoader::load_reference_trajectory(traj_path, true, config::TARGET_SPEED_MS);
     if (traj.empty()) {
@@ -263,7 +288,8 @@ int main(int argc, char* argv[]) {
     bool connected = hal_client->connect("127.0.0.1", bridge_port);
     if (!connected) {
         std::cout << "[SYSTEM] Chưa phát hiện Bridge Server. Tự động khởi chạy adapter & Cockpit Viewer..." << std::endl;
-        launch_carla_bridge_daemon(carla_host, carla_port, bridge_port, with_obstacles, with_viewer);
+        launch_carla_bridge_daemon(carla_host, carla_port, bridge_port, with_obstacles, with_viewer,
+                                   traj_path, obs_path, mobs_path);
 
         for (int retry = 0; retry < 40 && !connected && g_running; ++retry) {
             std::this_thread::sleep_for(std::chrono::milliseconds(500));
@@ -488,10 +514,10 @@ int main(int argc, char* argv[]) {
                 cmd_out.steer = 0.0;
                 cmd_out.acceleration_cmd = config::MAX_BRAKING_MS2;
                 cmd_out.is_emergency_stop = true;
-                mpc_ctrl.reset_nominal();
+                mpc_ctrl.reset_nominal(true);
             } else {
                 cmd_out.mode = types::VehicleMode::MODE_1_NORMAL;
-                if (s_info.mode_changed) mpc_ctrl.reset_nominal();
+                if (s_info.mode_changed) mpc_ctrl.reset_nominal(true);
 
                 auto t_s = std::chrono::steady_clock::now();
                 auto res = mpc_ctrl.solve(x_state, xr, yr, thr, vr, det_obs, corr_data, dt_loop);
@@ -545,13 +571,20 @@ int main(int argc, char* argv[]) {
             cmd_out.yellow_source = (lane_res.source == "CV") ? 1 : ((lane_res.source == "MAP") ? 2 : 0);
             cmd_out.is_roadblock = mpc_ctrl.is_roadblock();
 
-            const auto& hx = mpc_ctrl.get_x_ref_mod();
-            const auto& hy = mpc_ctrl.get_y_ref_mod();
-            double last_hx = !hx.empty() ? hx.back() : (!xr.empty() ? xr.back() : x0);
-            double last_hy = !hy.empty() ? hy.back() : (!yr.empty() ? yr.back() : y0);
-            for (size_t k = 0; k < 20; ++k) {
-                cmd_out.horizon_x[k] = (k < hx.size()) ? hx[k] : (k < xr.size() ? xr[k] : last_hx);
-                cmd_out.horizon_y[k] = (k < hy.size()) ? hy[k] : (k < yr.size() ? yr[k] : last_hy);
+            if (s_info.is_emergency) {
+                for (size_t k = 0; k < 20; ++k) {
+                    cmd_out.horizon_x[k] = x0 + 0.25 * static_cast<double>(k) * std::cos(th0_raw);
+                    cmd_out.horizon_y[k] = y0 + 0.25 * static_cast<double>(k) * std::sin(th0_raw);
+                }
+            } else {
+                const auto& hx = mpc_ctrl.get_x_ref_mod();
+                const auto& hy = mpc_ctrl.get_y_ref_mod();
+                double last_hx = !hx.empty() ? hx.back() : (!xr.empty() ? xr.back() : x0);
+                double last_hy = !hy.empty() ? hy.back() : (!yr.empty() ? yr.back() : y0);
+                for (size_t k = 0; k < 20; ++k) {
+                    cmd_out.horizon_x[k] = (k < hx.size()) ? hx[k] : (k < xr.size() ? xr[k] : last_hx);
+                    cmd_out.horizon_y[k] = (k < hy.size()) ? hy[k] : (k < yr.size() ? yr[k] : last_hy);
+                }
             }
 
             cmd_port->write(cmd_out);

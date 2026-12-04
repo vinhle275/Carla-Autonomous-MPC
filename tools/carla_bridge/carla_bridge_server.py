@@ -718,7 +718,7 @@ class CarlaBridgeDaemon:
             'bypass_side': 0,
             'is_emergency': 0,
             'is_roadblock': 0,
-            'yellow_line_type': 1,  # 1 = SOLID
+            'yellow_line_type': 2,  # 2 = SOLID, 1 = DASHED, 0 = NONE
             'yellow_source': 2,     # 1 = CV, 2 = MAP
             'horizon_x': [],
             'horizon_y': [],
@@ -924,7 +924,8 @@ class CarlaBridgeDaemon:
             cache_path = os.path.join(base_dir, "configs/trajectories/opendrive_corridor_cache.csv")
             os.makedirs(os.path.dirname(cache_path), exist_ok=True)
             with open(cache_path, 'w', newline='') as f_cache:
-                f_cache.write("road_min,road_max,is_yellow_solid\n")
+                sig = f"{n}:{self.traj_x[0]:.3f},{self.traj_y[0]:.3f}->{self.traj_x[-1]:.3f},{self.traj_y[-1]:.3f}"
+                f_cache.write(f"# traj_sig={sig}\nroad_min,road_max,is_yellow_solid\n")
                 for i in range(n):
                     yl_int = 1 if self.corridor_yellow[i] else 0
                     f_cache.write(f"{self.corridor_min[i]:.4f},{self.corridor_max[i]:.4f},{yl_int}\n")
@@ -1172,13 +1173,18 @@ class CarlaBridgeDaemon:
                             dy = path_xy[idx_p][1] - path_xy[idx_p - 1][1]
                             s_accum.append(s_accum[-1] + math.hypot(dx, dy))
 
+                        seg_speeds = [float(w.get('speed_ms', 9.0)) for w in wps]
+                        trig_dist = float(start_w.get('trigger_dist_m', 0.0) or 0.0)
                         self.moving_obstacle_entries.append({
                             'actor': m_act,
                             'path_xy': path_xy,
                             's_accum': s_accum,
                             'total_s': s_accum[-1],
                             'current_s': 0.0,
-                            'speed_ms': float(start_w.get('speed_ms', 9.0)),
+                            'speed_ms': seg_speeds[0],
+                            'seg_speeds': seg_speeds,
+                            'trigger_dist_m': trig_dist,
+                            'triggered': (trig_dist <= 0.0),
                             'road_z': mz,
                             'finished': False,
                         })
@@ -1193,12 +1199,44 @@ class CarlaBridgeDaemon:
         self.viewer = CockpitCameraViewer(self.world, self.ego_vehicle, enable_window=self.with_viewer)
 
     def update_moving_obstacles_in_memory(self, dt=0.02):
+        ego_loc = None
+        if self.ego_vehicle is not None and self.ego_vehicle.is_alive:
+            try:
+                ego_loc = self.ego_vehicle.get_location()
+            except Exception:
+                ego_loc = None
+
         for mob in self.moving_obstacle_entries:
             act = mob['actor']
             if not act.is_alive or mob.get('finished', False):
                 continue
 
-            mob['current_s'] += mob['speed_ms'] * dt
+            if not mob.get('triggered', True):
+                if ego_loc is not None:
+                    sx, sy = mob['path_xy'][0]
+                    if math.hypot(ego_loc.x - sx, ego_loc.y - sy) <= mob.get('trigger_dist_m', 0.0):
+                        mob['triggered'] = True
+                    else:
+                        if act.id in self.actor_metadata:
+                            self.actor_metadata[act.id]['vx'] = 0.0
+                            self.actor_metadata[act.id]['vy'] = 0.0
+                        continue
+                else:
+                    continue
+
+            cur_s = mob['current_s']
+            s_accum = mob['s_accum']
+            seg_speeds = mob.get('seg_speeds')
+            seg_idx = 0
+            for idx_s in range(len(s_accum) - 1):
+                if s_accum[idx_s] <= cur_s <= s_accum[idx_s + 1]:
+                    seg_idx = idx_s
+                    break
+            else:
+                seg_idx = max(0, len(s_accum) - 2)
+            step_speed = float(seg_speeds[seg_idx]) if (seg_speeds and seg_idx < len(seg_speeds)) else float(mob['speed_ms'])
+
+            mob['current_s'] += step_speed * dt
             if mob['current_s'] >= mob['total_s']:
                 mob['current_s'] = mob['total_s']
                 mob['finished'] = True
@@ -1209,13 +1247,13 @@ class CarlaBridgeDaemon:
 
             cur_s = mob['current_s']
             path_xy = mob['path_xy']
-            s_accum = mob['s_accum']
 
             seg_idx = 0
             for idx_s in range(len(s_accum) - 1):
                 if s_accum[idx_s] <= cur_s <= s_accum[idx_s + 1]:
                     seg_idx = idx_s
                     break
+            step_speed = float(seg_speeds[seg_idx]) if (seg_speeds and seg_idx < len(seg_speeds)) else float(mob['speed_ms'])
 
             seg_len = max(s_accum[seg_idx + 1] - s_accum[seg_idx], 1e-6)
             ratio = (cur_s - s_accum[seg_idx]) / seg_len
@@ -1226,8 +1264,8 @@ class CarlaBridgeDaemon:
                                  path_xy[seg_idx + 1][0] - path_xy[seg_idx][0])
 
             if act.id in self.actor_metadata:
-                self.actor_metadata[act.id]['vx'] = mob['speed_ms'] * math.cos(yaw_rad)
-                self.actor_metadata[act.id]['vy'] = mob['speed_ms'] * math.sin(yaw_rad)
+                self.actor_metadata[act.id]['vx'] = step_speed * math.cos(yaw_rad)
+                self.actor_metadata[act.id]['vy'] = step_speed * math.sin(yaw_rad)
 
             try:
                 act.set_transform(carla.Transform(
@@ -1331,9 +1369,9 @@ class CarlaBridgeDaemon:
         else:
             bypass_txt = "CHẾ ĐỘ 1: BÁM ĐƯỜNG"
 
-        yl_type_code = telem.get('yellow_line_type', 1)
+        yl_type_code = telem.get('yellow_line_type', 2)
         yl_src_code = telem.get('yellow_source', 2)
-        yl_type_str = "SOLID" if yl_type_code == 1 else ("DASHED" if yl_type_code == 2 else "NONE")
+        yl_type_str = "SOLID" if yl_type_code == 2 else ("DASHED" if yl_type_code == 1 else "NONE")
         yl_src_str = "CV" if yl_src_code == 1 else ("MAP" if yl_src_code == 2 else "NONE")
         d_yl = telem.get('d_yellow_m', 1.75)
         det_ms = telem.get('detect_ms', 0.0)
@@ -1544,15 +1582,18 @@ def main():
     parser.add_argument('--host', type=str, default='127.0.0.1', help="CARLA host")
     parser.add_argument('--port', type=int, default=2000, help="CARLA port")
     parser.add_argument('--bridge-port', type=int, default=20050, help="TCP bridge port for C++")
+    parser.add_argument('--traj', type=str, default=None, help="Đường dẫn file reference_trajectory.csv")
+    parser.add_argument('--obs', type=str, default=None, help="Đường dẫn file obstacles.csv")
+    parser.add_argument('--moving-obs', type=str, default=None, help="Đường dẫn file moving_obstacles.csv")
     args = parser.parse_args()
 
     with_obs = not args.no_obstacles
     with_viewer = not args.no_viewer
 
     base_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
-    traj_path = os.path.join(base_dir, "configs/trajectories/reference_trajectory.csv")
-    obs_path = os.path.join(base_dir, "configs/trajectories/obstacles.csv")
-    mobs_path = os.path.join(base_dir, "configs/trajectories/moving_obstacles.csv")
+    traj_path = os.path.abspath(args.traj) if args.traj else os.path.join(base_dir, "configs/trajectories/reference_trajectory.csv")
+    obs_path = os.path.abspath(args.obs) if args.obs else os.path.join(base_dir, "configs/trajectories/obstacles.csv")
+    mobs_path = os.path.abspath(args.moving_obs) if args.moving_obs else os.path.join(base_dir, "configs/trajectories/moving_obstacles.csv")
 
     server = CarlaBridgeDaemon(
         host=args.host,

@@ -45,7 +45,7 @@ public:
     void update_yellow_line_constraint(const perception::LaneDetectionResult& yellow_result,
                                        double dt_loop = config::DT_CORE);
 
-    void reset_nominal();
+    void reset_nominal(bool preserve_static_chain = false);
 
     MpcOutput solve(const std::array<double, 4>& x_init,
                     const std::vector<double>& x_ref_in,
@@ -103,6 +103,8 @@ private:
         double d_target{0.0};
         bool has_min_s_app_start{false};
         double min_s_app_start{-1e9};
+        bool has_max_s_ret_end{false};
+        double max_s_ret_end{1e9};
     };
 
     std::array<double, 4> eval_discrete_dynamics(const std::array<double, 4>& x,
@@ -174,7 +176,8 @@ private:
                             double& out_cost);
 
     double calc_span_obstacle_weight(double s_query, double s_rear, double s_front,
-                                     bool has_min_s_app = false, double min_s_app_start = -1e9) const;
+                                     bool has_min_s_app = false, double min_s_app_start = -1e9,
+                                     bool has_max_s_ret = false, double max_s_ret_end = 1e9) const;
 
     int horizon_;
     double dt_;
@@ -213,6 +216,8 @@ private:
     std::string roadblock_reason_;
     std::string last_log_state_;
     std::unordered_set<int32_t> roadblock_latched_ids_;
+    std::unordered_set<int32_t> staggered_roadblock_latched_ids_;
+    std::unordered_set<int32_t> lateral_crossing_latched_ids_;
     std::unordered_map<int32_t, double> lateral_crossing_timer_s_; // Giữ trễ 2.5s (tương đương 25 bước @ 10Hz)
 
     // Active obstacle & chain
@@ -233,6 +238,17 @@ private:
 
     double current_road_min_{config::STANDARD_ROAD_MIN_M};
     double current_road_max_{config::STANDARD_ROAD_MAX_M};
+
+    // Pre-allocated QP & linearization scratchpad buffers (tránh cấp phát heap 50Hz)
+    std::vector<std::array<double, 4>> c_vec_buf_;
+    std::vector<std::array<std::vector<double>, 4>> s_mat_buf_;
+    std::vector<std::vector<double>> P_buf_;
+    std::vector<double> q_buf_;
+    std::vector<std::vector<double>> A_cons_buf_;
+    std::vector<double> l_cons_buf_;
+    std::vector<double> u_cons_buf_;
+    std::vector<double> g_lat_buf_;
+    std::vector<double> z_flat_buf_;
 
     QpSolver qp_solver_;
 };

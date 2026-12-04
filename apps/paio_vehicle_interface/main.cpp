@@ -10,6 +10,8 @@
 #include <thread>
 #include <cmath>
 #include <algorithm>
+#include <csignal>
+#include <atomic>
 #include "common/autosar_types.hpp"
 #include "common/config_constants.hpp"
 #include "ipc_transport/shared_memory_ipc.hpp"
@@ -17,7 +19,17 @@
 
 using namespace av;
 
+namespace {
+std::atomic<bool> g_running{true};
+void signal_handler(int) {
+    g_running = false;
+}
+} // namespace
+
 int main(int argc, char* argv[]) {
+    std::signal(SIGINT, signal_handler);
+    std::signal(SIGTERM, signal_handler);
+
     std::cout << "========================================================\n"
               << "  PROCESS 1: PAIO_VehicleInterface_App (100Hz - ASIL-D) \n"
               << "========================================================" << std::endl;
@@ -50,7 +62,7 @@ int main(int argc, char* argv[]) {
 
     std::vector<perception::RawActorData> actors;
 
-    while (true) {
+    while (g_running) {
         auto t_start = std::chrono::steady_clock::now();
         cycle_count++;
 
@@ -117,5 +129,7 @@ int main(int argc, char* argv[]) {
         }
     }
 
+    hal_client.apply_actuator_control(0.0, 1.0, last_valid_steer);
+    hal_client.disconnect();
     return 0;
 }

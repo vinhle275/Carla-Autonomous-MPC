@@ -36,5 +36,11 @@ dist/
 *~
 .DS_Store
 
-# Logs
+# Logs & Telemetry Output
 *.log
+simulation_telemetry.csv
+para_simulation_telemetry.csv
+
+# Adaptive AUTOSAR build & runtime outputs
+adaptive_autosar/build/
+adaptive_autosar/runtime/

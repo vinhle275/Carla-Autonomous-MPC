@@ -1,60 +1,90 @@
 # Adaptive AUTOSAR (R25-11) Integration — Trajectory Tracking MPC on CARLA 0.9.15
 
-Thư mục này chứa toàn bộ phần tích hợp bộ điều khiển bám quỹ đạo **Linearized QP-MPC** (C++20) lên nền tảng **PopcornSAR PAIO/PARA (AUTOSAR Adaptive Platform R25-11)**, giao tiếp vòng lặp kín **20 Hz (50 ms)** với **CARLA Simulator 0.9.15** qua giao thức **SOME/IP & Service Discovery**.
+Thư mục này chứa phần tích hợp bộ điều khiển bám quỹ đạo **Linearized QP-MPC** (C++20) lên nền tảng **PopcornSAR PAIO/PARA (AUTOSAR Adaptive Platform R25-11)**, giao tiếp vòng lặp kín **20 Hz (50 ms)** (hỗ trợ tham số hóa tần số lên tới 50–100 Hz) với **CARLA Simulator 0.9.15** qua giao thức **SOME/IP & Service Discovery**.
 
 ## 1. Cấu trúc thư mục
 - `paio_model/`: Bộ tệp thiết kế mô hình `.arxml` xuất từ PopcornSAR PAIO (Service Interfaces `4096`, `4097`, `4098`, Port Mapping, Manifest cho mô phỏng và đích `RPi5_HPC`).
 - `CM/`, `EM/`, `cmake/`, `generated-files.json`: Mã nguồn và cấu hình Communication / Execution Management sinh từ PARA.
-- `MpcControllerAppType_Process/`: Ứng dụng Adaptive Application C++20 (`StubMpcController` Adapter đồng bộ đa luồng qua `std::mutex` + vòng lặp 20 Hz).
-- `carla_bridge/carla_someip_bridge.py`: Cầu nối External ECU, phản hồi SOME/IP-SD, truyền trạng thái xe, vật cản, hành lang OpenDRIVE (20 Hz) và xuất telemetry CSV.
-- `docker/`: Kịch bản khởi chạy `para-exec.sh`, cấu hình runtime `para_etc/` và script triển khai.
-- `docs/`: Tài liệu kiến trúc & bàn giao kỹ thuật (`adaptive_autosar_mpc_handover.html`) và dữ liệu thực nghiệm (`para_simulation_telemetry.csv`).
+- `MpcControllerAppType_Process/`: Ứng dụng Adaptive Application C++20 (`StubMpcController` Adapter snapshot mutex ngắn + Watchdog timeout `200 ms` + làm mượt anti-jerk + `detect_from_rgb_image(nullptr,...)` qua tầng EMA).
+- `carla_bridge/carla_someip_bridge.py`: Cầu nối External ECU chạy trên **Host** (hỗ trợ cửa sổ **Pygame Cockpit `--viewer`**, chọn kịch bản **`--tc <01..10>`**, Watchdog Fail-Safe `200 ms`, cấu hình IP qua `--bind-ip` / `--ecu-ip`, xuất telemetry CSV vào `adaptive_autosar/runtime/`).
+- `docker/`: Kịch bản khởi chạy `para-exec.sh`, cấu hình runtime `para_etc/` và helper đổi IP mạng `configure_para_net.sh`.
+- `docs/`: Tài liệu kiến trúc & bàn giao kỹ thuật (`adaptive_autosar_mpc_handover.html`) và dữ liệu mẫu (`para_simulation_telemetry.csv`).
 
-> **Lưu ý liên kết mã nguồn:** Thư mục này dùng chung lõi thuật toán tại `../libs/`, bộ giải `../third_party/osqp/` và dữ liệu quỹ đạo tại `../configs/trajectories/` ở thư mục gốc repository.
+> **Lưu ý liên kết mã nguồn:** Thư mục này dùng chung lõi thuật toán tại `../libs/`, bộ giải `../third_party/osqp/` và bộ kịch bản tại `../testcase/01..10/` ở thư mục gốc repository.
 
-## 2. Chuẩn bị môi trường (Ubuntu & Windows)
+## 2. Chuẩn bị môi trường Ubuntu (2-ECU: Host Cockpit ↔ Container PARA)
 
-### Bước 2.1 — Tải Docker Image PARA từ PopcornSAR
-1. Truy cập trang **Download** của PopcornSAR và đăng nhập bằng **email trường (`@hcmut.edu.vn`)** đã được cấp quyền truy cập.
-2. Tại thẻ **PARA** (*Docker — AUTOSAR Adaptive Platform Functional Clusters*), giữ mặc định phiên bản **`26.10 (Latest)`** với gói **`PARA_vECU_26.10.30_x64`** (522.6 MB), sau đó bấm nút **`Copy`**.
-3. Dán lệnh vừa sao chép vào Terminal để Docker kéo image về máy, rồi kiểm tra tên image + tag bằng `docker images` (thay vào `<TEN_PARA_IMAGE>` ở bước sau).
+### Bước 2.1 — Kéo Docker Image PARA từ PopcornSAR
+1. Đăng nhập trang **Download** của PopcornSAR bằng **email trường (`@hcmut.edu.vn`)**.
+2. Chọn **PARA** → **`26.10 (Latest)`** → **`PARA_vECU_26.10.30_x64`**, chạy lệnh `docker login` và `docker pull` được cấp.
 
-### Bước 2.2 — Khởi tạo Container & Cài Python 3.10 cho CARLA
-Clone nhánh `adaptive-autosar-c++` về máy và khởi chạy container:
-
+### Bước 2.2 — Tạo mạng Docker tĩnh & khởi chạy container `para_mpc_sim`
 ```bash
-git clone -b adaptive-autosar-c++ [https://github.com/vinhle275/Carla-Autonomous-MPC.git](https://github.com/vinhle275/Carla-Autonomous-MPC.git)
-cd Carla-Autonomous-MPC
-docker run -dit --name para_mpc_sim --add-host=host.docker.internal:host-gateway -v "${PWD}:/workspace/Carla-Autonomous-MPC" <TEN_PARA_IMAGE> bash
+docker network create --subnet=192.168.65.0/24 para_net
+
+docker run -dit --name para_mpc_sim \
+  --network para_net --ip 192.168.65.6 \
+  --add-host=host.docker.internal:host-gateway \
+  -v "/home/tam-phuc/carla_simulator/Carla-Autonomous-MPC:/workspace/Carla-Autonomous-MPC" \
+  pars.popcornsar.com/para-trial/para-r2511-rs:PARA_vECU_26.10.30_x64
 ```
+*(Nếu chạy trên Windows Docker Desktop có sẵn IP `192.168.65.6` hoặc triển khai lên Raspberry Pi 5 LAN, xem mục `configure_para_net.sh` bên dưới.)*
 
-Cài môi trường ảo **Python 3.10** tại `/opt/carla_venv` bằng `uv` (`carla==0.9.15` không hỗ trợ Python 3.12 mặc định trên Ubuntu 24.04):
-
+### Bước 2.3 — Biên dịch & nạp cấu hình `MpcControllerAppType` trong container
 ```bash
-docker exec -it para_mpc_sim bash -c "ln -sfn /workspace/Carla-Autonomous-MPC /workspace/mpc_upstream && apt-get update && apt-get install -y curl ca-certificates && curl -LsSf [https://astral.sh/uv/install.sh](https://astral.sh/uv/install.sh) | sh && /root/.local/bin/uv venv --python 3.10 /opt/carla_venv && /root/.local/bin/uv pip install --python /opt/carla_venv/bin/python carla==0.9.15 numpy"
+docker exec -it -w /workspace/Carla-Autonomous-MPC/adaptive_autosar para_mpc_sim bash -c '
+  rm -rf build && mkdir build && cd build &&
+  cmake .. -DPARA_SDK=/opt/para-sdk &&
+  make -j"$(nproc)" &&
+  mkdir -p /opt/para-sdk/etc /opt/para-sdk/var \
+           /opt/para-sdk/opt/MpcControllerAppType_Process/bin \
+           /opt/para-sdk/opt/MpcControllerAppType_Process/etc &&
+  cp MpcControllerAppType_Process/src/MpcControllerAppType /opt/para-sdk/opt/MpcControllerAppType_Process/bin/ &&
+  cp -r ../MpcControllerAppType_Process/manifest/* /opt/para-sdk/opt/MpcControllerAppType_Process/etc/ &&
+  cp -r ../docker/para_etc/* /opt/para-sdk/etc/ &&
+  cp ../docker/para-exec.sh /opt/para-sdk/para-exec.sh && chmod +x /opt/para-sdk/para-exec.sh
+'
 ```
+*(Nếu cần chạy bridge ngay bên trong container không dùng Host, cài Python 3.10 bằng `uv`: `curl -LsSf https://astral.sh/uv/install.sh | sh`.)*
 
-## 3. Biên dịch & Nạp cấu hình ứng dụng C++20 (Build trên Docker)
+## 3. Chạy mô phỏng khép kín (Host Cockpit ↔ PARA ECU)
 
-```bash
-docker exec -it -w /workspace/Carla-Autonomous-MPC/adaptive_autosar para_mpc_sim bash -c "rm -rf build && mkdir build && cd build && cmake .. -DCMAKE_PREFIX_PATH=/opt/para_run && make -j4 && cp MpcControllerAppType_Process/src/MpcControllerAppType /opt/para_run/bin/ && cp -r ../docker/para_etc/* /opt/para_run/etc/"
-```
-
-## 4. Quy trình chạy mô phỏng khép kín (20 Hz)
-
-1. **Khởi chạy CARLA Simulator 0.9.15 trên máy Host:**
-   - **Ubuntu:** `./CarlaUE4.sh -windowed -ResX=1280 -ResY=720 -fps=20 -quality-level=Low`
-   - **Windows PowerShell:** `.\CarlaUE4.exe -windowed -ResX=1280 -ResY=720 -fps=20 -dx11 -prefernvidia`
-2. **Terminal 1 — Khởi chạy PARA Adaptive AUTOSAR Runtime:**
+1. **Terminal 1 — Khởi chạy CARLA Simulator 0.9.15 trên Host Ubuntu:**
    ```bash
-   docker exec -it -w /opt/para_run para_mpc_sim bash -c "/opt/para_run/para-exec.sh"
+   ./CarlaUE4.sh -windowed -ResX=1280 -ResY=720 -fps=20 -quality-level=Low
    ```
-3. **Terminal 2 — Khởi chạy CARLA SOME/IP Bridge:**
+2. **Terminal 2 — Khởi chạy PARA Adaptive AUTOSAR Runtime (Container ECU `192.168.65.6`):**
    ```bash
-   docker exec -it -w /workspace para_mpc_sim /opt/carla_venv/bin/python /workspace/Carla-Autonomous-MPC/adaptive_autosar/carla_bridge/carla_someip_bridge.py
+   docker exec -it -w /opt/para-sdk para_mpc_sim /opt/para-sdk/para-exec.sh
    ```
-4. **Kết thúc & đồng bộ kết quả:** Nhấn `Ctrl + C` ở Terminal 2 trước, Terminal 1 sau. Tệp `para_simulation_telemetry.csv` tự động lưu đồng thời tại `/workspace/` và `/workspace/Carla-Autonomous-MPC/`:
-   - **Container tạo mới có cờ `-v` (như Bước 2.2):** File tự động xuất hiện ngay tại thư mục gốc `Carla-Autonomous-MPC/` trên máy Host.
-   - **Container có sẵn trước đó (không gắn cờ `-v` mount):** Chạy thêm `docker cp <CONTAINER_ID>:/workspace/para_simulation_telemetry.csv ./para_simulation_telemetry.csv` để lấy file ra máy Host.
+3. **Terminal 3 — Khởi chạy CARLA SOME/IP Bridge + Cockpit Viewer (trên Host Ubuntu):**
+   ```bash
+   conda activate carla_env
+   python Carla-Autonomous-MPC/adaptive_autosar/carla_bridge/carla_someip_bridge.py \
+     --tc 10 --viewer --bind-ip 192.168.65.1 --ecu-ip 192.168.65.6
+   ```
+   - Đổi kịch bản test bằng `--tc 01` đến `--tc 10` (mặc định `--tc 10` = tuyến demo 370 m).
+   - Chạy không cửa sổ Pygame bằng `--no-viewer`; tự thoát khi về đích bằng `--auto-exit`.
+   - File cache hành lang & telemetry CSV lưu tự động tại `adaptive_autosar/runtime/`.
+   - Nếu bật `ufw` trên Ubuntu, mở UDP giữa Bridge (`192.168.65.1`) và `para_net`:
+     ```bash
+     sudo ufw allow in on br-$(docker network inspect para_net -f '{{.Id}}' | cut -c1-12)
+     ```
 
-> **Dấu hiệu chạy chuẩn:** Terminal 1 báo `motion=1 perc=1`, `solve_ms` ổn định **0.6 – 2.8 ms**, xe tự động né vật cản (`BYPASS_PHẢI` / `BYPASS_TRÁI`), dừng chờ xe cắt ngang (`ROADBLOCK_STOP`) và dừng hẳn tại đích `(-51.95, 117.96)`. Xem chi tiết kiến trúc tại `docs/adaptive_autosar_mpc_handover.html`.
+4. **Kiểm thử Fault-Injection Watchdog (200 ms):**
+   Khi xe đang chạy, mở terminal khác chạy:
+   ```bash
+   docker exec para_mpc_sim pkill -9 MpcControllerAppType
+   ```
+   Cửa sổ Cockpit lập tức chuyển sang `WATCHDOG FAIL-SAFE: MẤT KẾT NỐI ECU`, Bridge ép `brake = 1.0`, `throttle = 0.0` và giữ nguyên `last_valid_steer`.
+
+## 4. Đổi IP cho mạng LAN 2-ECU thật (Raspberry Pi 5)
+- **SOME/IP-SD Multicast:** toàn bộ ARXML, `para_etc` và `carla_someip_bridge.py` dùng chung `224.244.224.245:30490`.
+- Trên ECU chạy PARA (hoặc trong container), đổi IP nhanh mà không sửa tay từng JSON:
+  ```bash
+  ./docker/configure_para_net.sh 192.168.10.2 224.244.224.245 /opt/para-sdk/etc
+  ```
+- Trên PC chạy CARLA Bridge:
+  ```bash
+  python carla_someip_bridge.py --bind-ip 192.168.10.1 --ecu-ip 192.168.10.2 --tc 10
+  ```

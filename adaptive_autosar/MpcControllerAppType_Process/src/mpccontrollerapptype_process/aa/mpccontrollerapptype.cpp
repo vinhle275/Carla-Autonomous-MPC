@@ -1,5 +1,8 @@
 #include "mpccontrollerapptype_process/aa/mpccontrollerapptype.h"
+#include <algorithm>
 #include <chrono>
+#include <cmath>
+#include <cstdlib>
 #include <thread>
 
 namespace mpccontrollerapptype_process {
@@ -59,15 +62,42 @@ void MpcControllerAppType::Terminate()
 
 void MpcControllerAppType::Run()
 {
-    m_logger.LogInfo() << "MpcControllerAppType::Run (20Hz QP-MPC + ObstacleAvoidance + YellowShield started)";
+    double loop_hz = 20.0;
+    if (const char* env_hz = std::getenv("MPC_LOOP_HZ")) {
+        if (env_hz[0] != '\0') {
+            try {
+                loop_hz = std::clamp(std::stod(env_hz), 5.0, 100.0);
+            } catch (...) {
+                loop_hz = 20.0;
+            }
+        }
+    }
+    m_logger.LogInfo() << "MpcControllerAppType::Run (" << loop_hz
+                       << "Hz QP-MPC + ObstacleAvoidance + YellowShield started)";
     m_running = true;
     ControlLoop();
 }
 
 void MpcControllerAppType::ControlLoop()
 {
-    constexpr auto loop_period = std::chrono::milliseconds(50);
+    double loop_hz = 20.0;
+    if (const char* env_hz = std::getenv("MPC_LOOP_HZ")) {
+        if (env_hz[0] != '\0') {
+            try {
+                loop_hz = std::clamp(std::stod(env_hz), 5.0, 100.0);
+            } catch (...) {
+                loop_hz = 20.0;
+            }
+        }
+    }
+    const auto loop_period = std::chrono::microseconds(
+        static_cast<std::int64_t>(std::llround(1e6 / loop_hz)));
+    const double period_ms = 1000.0 / loop_hz;
+    const double rt_warn_ms = 0.8 * period_ms;
+    const std::uint64_t log_every_ticks = static_cast<std::uint64_t>(std::max<long long>(1LL, std::llround(loop_hz)));
+
     std::uint64_t tick = 0;
+    bool prev_wd_tripped = false;
 
     while (m_running)
     {
@@ -79,14 +109,21 @@ void MpcControllerAppType::ControlLoop()
         VehicleControlCmd cmd = m_mpcController.ComputeControlCommand();
         m_pportVehicleControl->SendControlCommand(cmd);
 
+        const bool wd_tripped = m_mpcController.IsWatchdogTripped();
+        if (wd_tripped && !prev_wd_tripped)
+        {
+            m_logger.LogWarn() << "[WATCHDOG] VehicleStateEvent timeout — fail-safe brake active";
+        }
+        prev_wd_tripped = wd_tripped;
+
         const double solve_ms = m_mpcController.GetLastSolveTimeMs();
-        if (solve_ms > 40.0)
+        if (solve_ms > rt_warn_ms)
         {
             m_logger.LogWarn() << "[RT-BUDGET WARNING] MPC solve_ms=" << solve_ms
-                               << " ms (budget=50.0 ms)";
+                               << " ms (budget=" << period_ms << " ms)";
         }
 
-        if (++tick % 20 == 0)
+        if (++tick % log_every_ticks == 0)
         {
             m_logger.LogInfo() << "[TX QP-MPC] motion=" << m_rportVehicleMotion->IsConnected()
                                << " perc=" << m_rportPerception->IsConnected()
@@ -94,12 +131,13 @@ void MpcControllerAppType::ControlLoop()
                                << " d_yl=" << m_mpcController.GetYellowLineDistanceM()
                                << " emg=" << m_mpcController.IsEmergencyBrakeActive()
                                << " rb=" << m_mpcController.IsRoadblockActive()
+                               << " wd=" << wd_tripped
                                << " solve_ms=" << solve_ms
                                << " steer=" << cmd.steering_angle
                                << " accel=" << cmd.acceleration;
         }
 
-        const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+        const auto elapsed = std::chrono::duration_cast<std::chrono::microseconds>(
             std::chrono::steady_clock::now() - t_cycle_start);
         if (elapsed < loop_period)
         {

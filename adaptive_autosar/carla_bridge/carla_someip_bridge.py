@@ -5,22 +5,39 @@ import math
 import os
 import socket
 import struct
+import sys
 import threading
 import time
 import carla
 
-HOST_IP = "192.168.65.6"
-SD_MCAST_IP = "224.244.224.245"
-SD_PORT = 30490
-RPI_MOTION_PORT = 31000
-RPI_PERCEPTION_PORT = 31001
-CARLA_PORT = 33000
+REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+CARLA_BRIDGE_DIR = os.path.join(REPO_ROOT, "tools", "carla_bridge")
+if CARLA_BRIDGE_DIR not in sys.path:
+    sys.path.insert(0, CARLA_BRIDGE_DIR)
+
+try:
+    from carla_bridge_server import CockpitCameraViewer, HAS_PYGAME as BRIDGE_HAS_PYGAME
+except Exception as _viewer_err:
+    CockpitCameraViewer = None
+    BRIDGE_HAS_PYGAME = False
+    _VIEWER_IMPORT_ERR = str(_viewer_err)
+else:
+    _VIEWER_IMPORT_ERR = ""
+
+DEFAULT_BIND_IP = "192.168.65.1"
+DEFAULT_ECU_IP = "192.168.65.6"
+DEFAULT_SD_MCAST_IP = "224.244.224.245"
+DEFAULT_SD_PORT = 30490
+DEFAULT_MOTION_PORT = 31000
+DEFAULT_PERCEPTION_PORT = 31001
+DEFAULT_CARLA_UDP_PORT = 33000
 
 MAX_WHEEL_ANGLE_RAD = 70.0 * math.pi / 180.0
 MAX_ACCELERATION_MS2 = 10.0
 MAX_BRAKING_MS2 = -4.1
 DEFAULT_ROAD_HALF_WIDTH_M = 1.75
-R_CLEARANCE = 1.30
+R_CLEARANCE = 1.35  # Core Invariant: EGO_HALF_WIDTH(1.00) + MARGIN(0.35) = 1.35m -> road_max = +3.90m
+MAX_UDP_TRAJ_POINTS = 1850  # 1850 * 32B + 4B = 59,204 B < 65,507 B UDP limit
 
 
 class SmoothActuator:
@@ -84,6 +101,73 @@ def load_trajectory_csv(csv_path: str):
     return waypoints
 
 
+def subsample_for_udp(raw_wps, max_pts: int = MAX_UDP_TRAJ_POINTS):
+    if len(raw_wps) <= max_pts:
+        return list(raw_wps)
+    stride = max(1, math.ceil(len(raw_wps) / max_pts))
+    sampled = list(raw_wps[::stride])
+    if len(sampled) >= max_pts:
+        sampled = sampled[: max_pts - 1]
+    if sampled[-1] != raw_wps[-1]:
+        sampled.append(raw_wps[-1])
+    return sampled
+
+
+def resolve_scenario_paths(tc_arg: str, traj_arg: str, obs_arg: str, moving_obs_arg: str):
+    testcase_root = os.path.join(REPO_ROOT, "testcase")
+    if tc_arg:
+        if not os.path.isdir(testcase_root):
+            raise FileNotFoundError(f"Không tìm thấy thư mục testcase tại {testcase_root}")
+        candidates = sorted(
+            d for d in os.listdir(testcase_root)
+            if os.path.isdir(os.path.join(testcase_root, d))
+        )
+        matched = None
+        for d in candidates:
+            if d == tc_arg or d.startswith(f"{tc_arg}-") or d.startswith(f"{tc_arg}_"):
+                matched = d
+                break
+        if matched is None:
+            for d in candidates:
+                if tc_arg in d:
+                    matched = d
+                    break
+        if matched is None:
+            raise FileNotFoundError(f"Không tìm thấy testcase '{tc_arg}' trong {testcase_root} ({candidates})")
+        tc_dir = os.path.join(testcase_root, matched)
+        traj = os.path.join(tc_dir, "reference_trajectory.csv")
+        obs = os.path.join(tc_dir, "obstacles.csv")
+        mobs = os.path.join(tc_dir, "moving_obstacles.csv")
+        return (
+            matched,
+            traj,
+            obs if os.path.exists(obs) else "",
+            mobs if os.path.exists(mobs) else "",
+        )
+
+    if traj_arg:
+        obs_out = obs_arg if obs_arg else os.path.join(REPO_ROOT, "configs", "trajectories", "obstacles.csv")
+        mobs_out = moving_obs_arg if moving_obs_arg else os.path.join(REPO_ROOT, "configs", "trajectories", "moving_obstacles.csv")
+        return "custom", traj_arg, obs_out, mobs_out
+
+    demo_dir = os.path.join(testcase_root, "10-autosar-demo")
+    if os.path.isdir(demo_dir) and os.path.exists(os.path.join(demo_dir, "reference_trajectory.csv")):
+        return (
+            "10-autosar-demo",
+            os.path.join(demo_dir, "reference_trajectory.csv"),
+            os.path.join(demo_dir, "obstacles.csv") if os.path.exists(os.path.join(demo_dir, "obstacles.csv")) else "",
+            os.path.join(demo_dir, "moving_obstacles.csv") if os.path.exists(os.path.join(demo_dir, "moving_obstacles.csv")) else "",
+        )
+
+    cfg_dir = os.path.join(REPO_ROOT, "configs", "trajectories")
+    return (
+        "default",
+        os.path.join(cfg_dir, "reference_trajectory.csv"),
+        os.path.join(cfg_dir, "obstacles.csv"),
+        os.path.join(cfg_dir, "moving_obstacles.csv"),
+    )
+
+
 def someip_header(svc_id, method_id, payload_len, client_id=0x0000, session_id=1, msg_type=0x02):
     return struct.pack(
         ">HHIHHBBBB",
@@ -96,25 +180,25 @@ def ipv4_endpoint_opt(ip, port):
     return struct.pack(">HBB4sBBH", 0x0009, 0x04, 0x00, socket.inet_aton(ip), 0x00, 0x11, port)
 
 
-def build_offer_4096(sess):
+def build_offer_4096(sess, bind_ip, carla_udp_port):
     flags = 0xC0 if sess == 1 else 0x40
     entry = struct.pack(">BBBBHHB3sI", 0x01, 0x00, 0x00, 0x10, 4096, 1, 1, b"\x00\x00\x05", 0)
-    opt = ipv4_endpoint_opt(HOST_IP, CARLA_PORT)
+    opt = ipv4_endpoint_opt(bind_ip, carla_udp_port)
     sd_body = struct.pack(">B3sI", flags, b"\x00\x00\x00", len(entry)) + entry + struct.pack(">I", len(opt)) + opt
     return someip_header(0xFFFF, 0x8100, len(sd_body), session_id=sess) + sd_body
 
 
-def build_offer_4098(sess):
+def build_offer_4098(sess, bind_ip, carla_udp_port):
     flags = 0xC0 if sess == 1 else 0x40
     entry = struct.pack(">BBBBHHB3sI", 0x01, 0x00, 0x00, 0x10, 4098, 1, 1, b"\x00\x00\x05", 0)
-    opt = ipv4_endpoint_opt(HOST_IP, CARLA_PORT)
+    opt = ipv4_endpoint_opt(bind_ip, carla_udp_port)
     sd_body = struct.pack(">B3sI", flags, b"\x00\x00\x00", len(entry)) + entry + struct.pack(">I", len(opt)) + opt
     return someip_header(0xFFFF, 0x8100, len(sd_body), session_id=sess) + sd_body
 
 
-def build_subscribe_4097(sess):
+def build_subscribe_4097(sess, bind_ip, carla_udp_port):
     entry = struct.pack(">BBBBHHB3sBBH", 0x06, 0x00, 0x00, 0x10, 4097, 1, 1, b"\x00\x00\x05", 0x00, 0x00, 1)
-    opt = ipv4_endpoint_opt(HOST_IP, CARLA_PORT)
+    opt = ipv4_endpoint_opt(bind_ip, carla_udp_port)
     sd_body = struct.pack(">B3sI", 0x40, b"\x00\x00\x00", len(entry)) + entry + struct.pack(">I", len(opt)) + opt
     return someip_header(0xFFFF, 0x8100, len(sd_body), session_id=sess) + sd_body
 
@@ -126,17 +210,69 @@ def build_subscribe_ack(svc_id, cid, sid, ttl_bytes, eg_id, counter):
 
 
 class CarlaSomeIpBridge:
-    def __init__(self, carla_host: str, carla_port: int, traj_path: str,
-                 obs_path: str, moving_obs_path: str, with_obstacles: bool, town: str):
-        self.waypoints = load_trajectory_csv(traj_path)[::2]
+    def __init__(
+        self,
+        carla_host: str,
+        carla_port: int,
+        traj_path: str,
+        obs_path: str,
+        moving_obs_path: str,
+        with_obstacles: bool,
+        town: str,
+        scenario_label: str = "default",
+        bind_ip: str = DEFAULT_BIND_IP,
+        ecu_ip: str = DEFAULT_ECU_IP,
+        sd_mcast_ip: str = DEFAULT_SD_MCAST_IP,
+        sd_port: int = DEFAULT_SD_PORT,
+        motion_port: int = DEFAULT_MOTION_PORT,
+        perception_port: int = DEFAULT_PERCEPTION_PORT,
+        carla_udp_port: int = DEFAULT_CARLA_UDP_PORT,
+        hz: float = 20.0,
+        watchdog_ms: float = 200.0,
+        with_viewer: bool = True,
+        telemetry_out: str = "",
+        auto_exit: bool = False,
+    ):
+        raw_wps = load_trajectory_csv(traj_path)
+        self.waypoints = subsample_for_udp(raw_wps, MAX_UDP_TRAJ_POINTS)
         if len(self.waypoints) < 2:
-            raise RuntimeError(f"Qu? ??o kh?ng h?p l? t?i {traj_path}")
+            raise RuntimeError(f"Quỹ đạo không hợp lệ tại {traj_path}")
 
+        self.s_traj = [0.0]
+        for i in range(1, len(self.waypoints)):
+            ds = math.hypot(
+                self.waypoints[i][0] - self.waypoints[i - 1][0],
+                self.waypoints[i][1] - self.waypoints[i - 1][1],
+            )
+            self.s_traj.append(self.s_traj[-1] + ds)
+
+        self.scenario_label = scenario_label
         self.obs_path = obs_path
         self.moving_obs_path = moving_obs_path
         self.with_obstacles = with_obstacles
+        self.bind_ip = bind_ip
+        self.ecu_ip = ecu_ip
+        self.sd_mcast_ip = sd_mcast_ip
+        self.sd_port = sd_port
+        self.motion_port = motion_port
+        self.perception_port = perception_port
+        self.carla_udp_port = carla_udp_port
+        self.hz = max(5.0, min(100.0, float(hz)))
+        self.dt = 1.0 / self.hz
+        self.watchdog_ms = max(50.0, float(watchdog_ms))
+        self.with_viewer = with_viewer
+        self.auto_exit = auto_exit
 
-        print(f"[CARLA-Bridge] ?ang k?t n?i t?i CARLA Simulator t?i {carla_host}:{carla_port}...")
+        runtime_dir = os.path.join(REPO_ROOT, "adaptive_autosar", "runtime")
+        os.makedirs(runtime_dir, exist_ok=True)
+        self.runtime_dir = runtime_dir
+        self.telem_path = telemetry_out if telemetry_out else os.path.join(
+            runtime_dir, f"para_telemetry_{scenario_label}.csv"
+        )
+
+        print(f"[CARLA-Bridge] Kịch bản: {scenario_label} ({len(self.waypoints)}/{len(raw_wps)} waypoints, {self.s_traj[-1]:.1f}m) @ {self.hz:.0f}Hz")
+        print(f"[CARLA-Bridge] Mạng SOME/IP: bind={self.bind_ip}:{self.carla_udp_port} <-> ECU={self.ecu_ip} (SD {self.sd_mcast_ip}:{self.sd_port})")
+        print(f"[CARLA-Bridge] Đang kết nối tới CARLA Simulator tại {carla_host}:{carla_port}...")
         self.client = carla.Client(carla_host, carla_port)
         self.client.set_timeout(15.0)
         self.world = self.client.load_world(town) if town else self.client.get_world()
@@ -145,15 +281,17 @@ class CarlaSomeIpBridge:
         self.original_settings = self.world.get_settings()
         settings = self.world.get_settings()
         settings.synchronous_mode = True
-        settings.fixed_delta_seconds = 0.05
+        settings.fixed_delta_seconds = self.dt
         self.world.apply_settings(settings)
         self.world.tick()
 
         self.ego_vehicle = None
+        self.viewer = None
         self.spawned_actors = []
         self.actor_metadata = {}
         self.moving_obstacle_entries = []
         self.corridor_table = []
+        self.junction_table = []
         self.current_wp_idx = 0
 
         self.spectator = self.world.get_spectator()
@@ -163,28 +301,42 @@ class CarlaSomeIpBridge:
         self._precompute_opendrive_corridor()
         self._setup_ego_and_obstacles()
 
+        if self.with_viewer:
+            if CockpitCameraViewer is not None and BRIDGE_HAS_PYGAME:
+                try:
+                    self.viewer = CockpitCameraViewer(self.world, self.ego_vehicle, enable_window=True)
+                except Exception as exc:
+                    print(f"[CARLA-Bridge] Cảnh báo không thể mở Cockpit Viewer ({exc}), chuyển sang headless.")
+                    self.viewer = None
+            else:
+                reason = _VIEWER_IMPORT_ERR if _VIEWER_IMPORT_ERR else "pygame chưa được cài đặt"
+                print(f"[CARLA-Bridge] Không thể mở Cockpit Viewer ({reason}), chạy chế độ không cửa sổ.")
+
         self.data_sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.data_sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        self.data_sock.bind((HOST_IP, CARLA_PORT))
+        self.data_sock.bind((self.bind_ip, self.carla_udp_port))
         self.data_sock.settimeout(0.1)
 
         self.sd_sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
         self.sd_sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        self.sd_sock.bind(("0.0.0.0", SD_PORT))
-        mreq = struct.pack("4s4s", socket.inet_aton(SD_MCAST_IP), socket.inet_aton(HOST_IP))
+        self.sd_sock.bind(("0.0.0.0", self.sd_port))
+        mreq = struct.pack("4s4s", socket.inet_aton(self.sd_mcast_ip), socket.inet_aton(self.bind_ip))
         self.sd_sock.setsockopt(socket.IPPROTO_IP, socket.IP_ADD_MEMBERSHIP, mreq)
-        self.sd_sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_IF, socket.inet_aton(HOST_IP))
+        self.sd_sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_IF, socket.inet_aton(self.bind_ip))
         self.sd_sock.settimeout(0.1)
 
         self.cmd_lock = threading.Lock()
         self.latest_steer_rad = 0.0
         self.latest_accel_ms2 = 0.0
         self.has_cmd = False
+        self.last_cmd_rx_time = None
+        self.last_valid_steer_norm = 0.0
+        self.watchdog_active = False
         self.actuator = SmoothActuator()
         self.running = True
 
         self.traj_win_start = 0
-        self.traj_win_len = 2000
+        self.traj_win_len = MAX_UDP_TRAJ_POINTS
 
     def _compute_waypoint_corridor(self, x: float, y: float, theta_rad: float):
         default_min = -DEFAULT_ROAD_HALF_WIDTH_M + R_CLEARANCE
@@ -299,7 +451,7 @@ class CarlaSomeIpBridge:
         raw = [self._compute_waypoint_corridor(wx, wy, wth) for wx, wy, wth, _ in self.waypoints]
         rmin_list = [r[0] for r in raw]
         rmax_list = [r[1] for r in raw]
-        yl_list   = [r[2] for r in raw]
+        yl_list = [r[2] for r in raw]
 
         self.corridor_table = []
         self.junction_table = []
@@ -316,23 +468,22 @@ class CarlaSomeIpBridge:
             )
             self.junction_table.append(1 if (wp_j is not None and getattr(wp_j, "is_junction", False)) else 0)
 
+        cache_path = os.path.join(self.runtime_dir, "opendrive_corridor_cache.csv")
+        x0, y0 = self.waypoints[0][0], self.waypoints[0][1]
+        xn, yn = self.waypoints[-1][0], self.waypoints[-1][1]
+        traj_sig = f"{n}:{x0:.3f},{y0:.3f}->{xn:.3f},{yn:.3f}"
         try:
-            cache_path = "/workspace/mpc_upstream/configs/trajectories/opendrive_corridor_cache.csv"
             with open(cache_path, "w", encoding="utf-8", newline="") as fc:
+                fc.write(f"# traj_sig={traj_sig}\n")
                 fc.write("road_min,road_max,is_yellow_solid\n")
                 for rmin_v, rmax_v, yl_v in self.corridor_table:
                     fc.write(f"{rmin_v:.4f},{rmax_v:.4f},{yl_v}\n")
-        except Exception as e:
-            print(f"[CARLA-Bridge] C?nh b?o ghi opendrive_corridor_cache.csv: {e}")
-        with open("/workspace/mpc_upstream/configs/trajectories/opendrive_corridor_cache.csv", "w", encoding="utf-8", newline="") as fc:
-            fc.write("road_min,road_max,is_yellow_solid\n")
-            for rmin_v, rmax_v, yl_v in self.corridor_table:
-                fc.write(f"{rmin_v:.4f},{rmax_v:.4f},{yl_v}\n")
-        print(f"[CARLA-Bridge] ?? tr?ch xu?t h?nh lang OpenDRIVE cho {n} waypoints.")
+            print(f"[CARLA-Bridge] Đã trích xuất hành lang OpenDRIVE ({n} waypoints) -> {cache_path}")
+        except Exception as exc:
+            print(f"[CARLA-Bridge] Cảnh báo ghi opendrive_corridor_cache.csv: {exc}")
 
     def _query_live_corridor(self, ego_x: float, ego_y: float):
         is_junction = 0
-
         n = len(self.waypoints)
         if n == 0:
             return -0.45, 3.90, 1, is_junction
@@ -381,7 +532,7 @@ class CarlaSomeIpBridge:
         self.spawned_actors.append(self.ego_vehicle)
 
         static_count = 0
-        if self.with_obstacles:
+        if self.with_obstacles and self.obs_path:
             obs_bp = bp_lib.filter("vehicle.toyota.prius")[0]
             for ob in load_csv_rows(self.obs_path):
                 ox, oy = float(ob["x"]), float(ob["y"])
@@ -415,7 +566,7 @@ class CarlaSomeIpBridge:
                     static_count += 1
 
         moving_count = 0
-        if self.with_obstacles:
+        if self.with_obstacles and self.moving_obs_path:
             m_bp = bp_lib.filter("vehicle.toyota.prius")[0]
             groups = {}
             for row in load_csv_rows(self.moving_obs_path):
@@ -467,10 +618,11 @@ class CarlaSomeIpBridge:
                     moving_count += 1
 
         self.world.tick()
-        print(f"[CARLA-Bridge] ?? t?o Ego + {static_count} v?t c?n t?nh + {moving_count} v?t c?n di ??ng.")
+        print(f"[CARLA-Bridge] Đã tạo Ego + {static_count} vật cản tĩnh + {moving_count} vật cản di động.")
 
         debug = self.world.debug
-        for i in range(0, len(self.waypoints), 2):
+        step_dbg = max(1, len(self.waypoints) // 900)
+        for i in range(0, len(self.waypoints), step_dbg):
             wx, wy, _, _ = self.waypoints[i]
             wwp = self.carla_map.get_waypoint(
                 carla.Location(x=wx, y=wy, z=0.0), project_to_road=True, lane_type=carla.LaneType.Any
@@ -574,21 +726,25 @@ class CarlaSomeIpBridge:
                         self.latest_steer_rad = steer_rad
                         self.latest_accel_ms2 = accel_ms2
                         self.has_cmd = True
+                        self.last_cmd_rx_time = time.monotonic()
             except socket.timeout:
                 continue
 
     def run(self):
         threading.Thread(target=self._listen_sd, daemon=True).start()
         threading.Thread(target=self._listen_data, daemon=True).start()
-        print("[CARLA-Bridge] ?ang ch?y ??ng b? 20 Hz (Motion 4096 + Control 4097 + Perception 4098)...")
+        print(f"[CARLA-Bridge] Đang chạy đồng bộ {self.hz:.0f} Hz (Motion 4096 + Control 4097 + Perception 4098)...")
 
         sd_session = 1
         data_session = 1
         tick = 0
         active_step = 0
         prev_accel = 0.0
-        telem_path = "/workspace/para_simulation_telemetry.csv"
-        telem_file = open(telem_path, "w", encoding="utf-8", newline="")
+        goal_reached_time = None
+        sd_interval_ticks = max(1, int(round(self.hz)))
+        traj_interval_ticks = max(1, int(round(self.hz * 5.0)))
+
+        telem_file = open(self.telem_path, "w", encoding="utf-8", newline="")
         telem_writer = csv.writer(telem_file)
         telem_writer.writerow([
             "step", "time_s", "x", "y", "yaw_rad", "v_ego", "v_ref",
@@ -600,22 +756,23 @@ class CarlaSomeIpBridge:
             while self.running:
                 t0 = time.monotonic()
 
-                if tick % 20 == 0:
+                if tick % sd_interval_ticks == 0:
                     for builder in (build_offer_4096, build_offer_4098, build_subscribe_4097):
-                        self.sd_sock.sendto(builder(sd_session), (SD_MCAST_IP, SD_PORT))
+                        pkt_sd = builder(sd_session, self.bind_ip, self.carla_udp_port)
+                        self.sd_sock.sendto(pkt_sd, (self.sd_mcast_ip, self.sd_port))
                         sd_session = (sd_session % 65535) + 1
 
-                if tick % 100 == 0:
+                if tick % traj_interval_ticks == 0:
                     sub_wps = self.waypoints[self.traj_win_start:self.traj_win_start + self.traj_win_len]
                     traj_body = b"".join(struct.pack(">dddd", *wp) for wp in sub_wps)
                     traj_payload = struct.pack(">I", len(traj_body)) + traj_body
                     pkt_traj = someip_header(
                         4096, 0x8002, len(traj_payload), client_id=0xA001, session_id=data_session
                     ) + traj_payload
-                    self.data_sock.sendto(pkt_traj, (HOST_IP, RPI_MOTION_PORT))
+                    self.data_sock.sendto(pkt_traj, (self.ecu_ip, self.motion_port))
                     data_session = (data_session % 65535) + 1
 
-                self._step_moving_obstacles(0.05)
+                self._step_moving_obstacles(self.dt)
 
                 tf = self.ego_vehicle.get_transform()
                 vel = self.ego_vehicle.get_velocity()
@@ -628,7 +785,7 @@ class CarlaSomeIpBridge:
                 pkt_state = someip_header(
                     4096, 0x8001, len(state_payload), client_id=0xA001, session_id=data_session
                 ) + state_payload
-                self.data_sock.sendto(pkt_state, (HOST_IP, RPI_MOTION_PORT))
+                self.data_sock.sendto(pkt_state, (self.ecu_ip, self.motion_port))
                 data_session = (data_session % 65535) + 1
 
                 rmin, rmax, yl_int, is_junc = self._query_live_corridor(x, y)
@@ -636,7 +793,7 @@ class CarlaSomeIpBridge:
                 pkt_cor = someip_header(
                     4098, 0x8002, len(cor_payload), client_id=0xA002, session_id=data_session
                 ) + cor_payload
-                self.data_sock.sendto(pkt_cor, (HOST_IP, RPI_PERCEPTION_PORT))
+                self.data_sock.sendto(pkt_cor, (self.ecu_ip, self.perception_port))
                 data_session = (data_session % 65535) + 1
 
                 obs_chunks = []
@@ -670,33 +827,49 @@ class CarlaSomeIpBridge:
                 pkt_obs = someip_header(
                     4098, 0x8001, len(obs_payload), client_id=0xA002, session_id=data_session
                 ) + obs_payload
-                self.data_sock.sendto(pkt_obs, (HOST_IP, RPI_PERCEPTION_PORT))
+                self.data_sock.sendto(pkt_obs, (self.ecu_ip, self.perception_port))
                 data_session = (data_session % 65535) + 1
 
                 with self.cmd_lock:
                     steer_rad = self.latest_steer_rad
                     accel_ms2 = self.latest_accel_ms2
                     ready = self.has_cmd
+                    last_rx = self.last_cmd_rx_time
 
                 thr, brk = 0.0, 0.0
-                if ready:
-                    thr, brk, steer_norm = self.actuator.step(steer_rad, accel_ms2, v, 0.05)
+                if ready and last_rx is not None:
+                    cmd_age_ms = (time.monotonic() - last_rx) * 1000.0
+                    if cmd_age_ms > self.watchdog_ms:
+                        if not self.watchdog_active:
+                            print(
+                                f"[WATCHDOG FAIL-SAFE] Mất gói Control (4097) quá {self.watchdog_ms:.0f} ms "
+                                f"-> Phanh khẩn cấp (brake=1.0, giữ last_valid_steer={self.last_valid_steer_norm:+.3f})"
+                            )
+                        self.watchdog_active = True
+                        thr, brk, steer_norm = 0.0, 1.0, self.last_valid_steer_norm
+                        accel_ms2 = MAX_BRAKING_MS2
+                    else:
+                        if self.watchdog_active:
+                            print("[WATCHDOG FAIL-SAFE] Đã nhận lại gói Control (4097) — phục hồi điều khiển.")
+                        self.watchdog_active = False
+                        thr, brk, steer_norm = self.actuator.step(steer_rad, accel_ms2, v, self.dt)
+                        self.last_valid_steer_norm = steer_norm
                     self.ego_vehicle.apply_control(carla.VehicleControl(throttle=thr, brake=brk, steer=steer_norm))
 
                 self._update_smooth_camera(tf, yaw)
                 self.world.tick()
 
-                if ready and self.waypoints:
-                    wx, wy, wth, wv = self.waypoints[self.current_wp_idx]
-                    nx = -math.sin(wth)
-                    ny = math.cos(wth)
-                    lat_err = (x - wx) * nx + (y - wy) * ny
-                    head_err = (yaw - wth + math.pi) % (2.0 * math.pi) - math.pi
-                    jerk = (accel_ms2 - prev_accel) / 0.05
+                wx, wy, wth, wv = self.waypoints[self.current_wp_idx]
+                nx = -math.sin(wth)
+                ny = math.cos(wth)
+                lat_err = (x - wx) * nx + (y - wy) * ny
+                head_err = (yaw - wth + math.pi) % (2.0 * math.pi) - math.pi
+                jerk = (accel_ms2 - prev_accel) / self.dt if ready else 0.0
+                if ready:
                     prev_accel = accel_ms2
                     telem_writer.writerow([
                         active_step,
-                        f"{active_step * 0.05:.4f}",
+                        f"{active_step * self.dt:.4f}",
                         f"{x:.4f}",
                         f"{y:.4f}",
                         f"{yaw:.4f}",
@@ -713,36 +886,74 @@ class CarlaSomeIpBridge:
                         f"{rmin:.4f}",
                         f"{rmax:.4f}",
                     ])
-                    if active_step % 20 == 0:
+                    if active_step % sd_interval_ticks == 0:
                         telem_file.flush()
                     active_step += 1
 
-                if tick % 20 == 0:
+                at_goal = (self.current_wp_idx >= len(self.waypoints) - 2)
+                if self.auto_exit and ready and at_goal and v < 0.05:
+                    if goal_reached_time is None:
+                        goal_reached_time = time.monotonic()
+                    elif time.monotonic() - goal_reached_time >= 2.0:
+                        print("[CARLA-Bridge] Xe đã về đích an toàn — tự động kết thúc (--auto-exit).")
+                        self.running = False
+
+                if self.viewer is not None:
+                    if self.watchdog_active:
+                        bypass_text = "WATCHDOG FAIL-SAFE: MẤT KẾT NỐI ECU"
+                    elif not ready:
+                        bypass_text = "CHỜ KẾT NỐI PARA ECU..."
+                    elif at_goal:
+                        bypass_text = "VỀ ĐÍCH AN TOÀN"
+                    elif brk >= 0.15 and v < 0.5:
+                        bypass_text = "SOME/IP: PHANH / DỪNG AN TOÀN"
+                    else:
+                        bypass_text = f"SOME/IP {self.hz:.0f}Hz: BÁM ĐƯỜNG / NÉ VẬT CẢN"
+
+                    hud_info = {
+                        "speed_kmh": v * 3.6,
+                        "target_kmh": wv * 3.6,
+                        "steer_deg": math.degrees(steer_rad),
+                        "bypass_text": bypass_text,
+                        "is_emergency": bool(self.watchdog_active or (brk >= 0.95)),
+                        "s_ego_m": self.s_traj[self.current_wp_idx],
+                        "s_total_m": self.s_traj[-1],
+                        "current_idx": self.current_wp_idx,
+                        "total_idx": len(self.waypoints),
+                        "road_min": rmin,
+                        "road_max": rmax,
+                        "obs_count": len(obs_chunks),
+                        "yellow_line": "SOLID (MAP)" if yl_int else "NONE (MAP)",
+                        "yellow_source_str": "MAP",
+                        "jerk_ms3": jerk,
+                    }
+                    if not self.viewer.render(hud_info):
+                        self.running = False
+
+                if tick % sd_interval_ticks == 0:
                     print(
                         f"[CARLA-Bridge] pos=({x:6.2f}, {y:6.2f}) v={v:4.2f} m/s | "
-                        f"obs={len(obs_chunks)} road=[{rmin:+.2f},{rmax:+.2f}] yl={yl_int} | "
+                        f"obs={len(obs_chunks)} road=[{rmin:+.2f},{rmax:+.2f}] yl={yl_int} wd={int(self.watchdog_active)} | "
                         f"MPC_cmd=(steer={steer_rad:+.4f} rad, accel={accel_ms2:+.3f} m/s^2)"
                     )
 
                 tick += 1
                 elapsed = time.monotonic() - t0
-                if elapsed < 0.05:
-                    time.sleep(0.05 - elapsed)
+                if elapsed < self.dt:
+                    time.sleep(self.dt - elapsed)
         except KeyboardInterrupt:
-            print("\n[CARLA-Bridge] ?ang d?ng m? ph?ng...")
+            print("\n[CARLA-Bridge] Đang dừng mô phỏng...")
         finally:
             self.running = False
+            if self.viewer is not None:
+                try:
+                    self.viewer.destroy()
+                except Exception:
+                    pass
             try:
                 telem_file.flush()
                 telem_file.close()
-                import os, shutil
-                for _d in (os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')), '/workspace'):
-                    if os.path.isdir(_d):
-                        _dst = os.path.join(_d, os.path.basename(telem_path))
-                        if os.path.abspath(telem_path) != os.path.abspath(_dst):
-                            shutil.copy2(telem_path, _dst)
-                            print(f'[CARLA-Bridge] Synced telemetry -> {_dst}')
-                print(f"[CARLA-Bridge] ?? l?u {active_step} d?ng telemetry t?i {telem_path}")
+                print(f"[CARLA-Bridge] Đã lưu {active_step} dòng telemetry tại {self.telem_path}")
             except Exception:
                 pass
             try:
@@ -757,23 +968,62 @@ class CarlaSomeIpBridge:
                         pass
             self.data_sock.close()
             self.sd_sock.close()
-            print("[CARLA-Bridge] ?? d?n d?p xong.")
+            print("[CARLA-Bridge] Đã dọn dẹp xong.")
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--host", default="host.docker.internal")
-    parser.add_argument("--port", type=int, default=2000)
-    parser.add_argument("--town", default="")
-    parser.add_argument("--traj", default="/workspace/mpc_upstream/configs/trajectories/reference_trajectory.csv")
-    parser.add_argument("--obstacles", default="/workspace/mpc_upstream/configs/trajectories/obstacles.csv")
-    parser.add_argument("--moving-obstacles", default="/workspace/mpc_upstream/configs/trajectories/moving_obstacles.csv")
-    parser.add_argument("--no-obstacles", action="store_true")
+    parser = argparse.ArgumentParser(description="CARLA SOME/IP Bridge cho Adaptive AUTOSAR (PARA)")
+    parser.add_argument("--host", default="127.0.0.1", help="IP CARLA Simulator (mặc định: 127.0.0.1 trên Host)")
+    parser.add_argument("--port", type=int, default=2000, help="Port RPC CARLA Simulator (mặc định: 2000)")
+    parser.add_argument("--town", default="", help="Tên map CARLA cần load (để trống giữ map hiện tại)")
+    parser.add_argument("--tc", default="", help="Chọn testcase theo ID hoặc tên thư mục (vd: 01..09, 10)")
+    parser.add_argument("--traj", default="", help="Đường dẫn reference_trajectory.csv tùy chỉnh")
+    parser.add_argument("--obstacles", default="", help="Đường dẫn obstacles.csv tùy chỉnh")
+    parser.add_argument("--moving-obstacles", default="", help="Đường dẫn moving_obstacles.csv tùy chỉnh")
+    parser.add_argument("--no-obstacles", action="store_true", help="Tắt spawn toàn bộ vật cản")
+    parser.add_argument("--bind-ip", default=DEFAULT_BIND_IP, help="IP local của Bridge ECU (mặc định: 192.168.65.1)")
+    parser.add_argument("--ecu-ip", default=DEFAULT_ECU_IP, help="IP của PARA ECU đích (mặc định: 192.168.65.6)")
+    parser.add_argument("--sd-mcast", default=DEFAULT_SD_MCAST_IP, help="Địa chỉ Multicast SOME/IP-SD (mặc định: 224.244.224.245)")
+    parser.add_argument("--sd-port", type=int, default=DEFAULT_SD_PORT, help="Port SOME/IP-SD (mặc định: 30490)")
+    parser.add_argument("--motion-port", type=int, default=DEFAULT_MOTION_PORT, help="UDP port Service 4096 phía ECU")
+    parser.add_argument("--perception-port", type=int, default=DEFAULT_PERCEPTION_PORT, help="UDP port Service 4098 phía ECU")
+    parser.add_argument("--carla-udp-port", type=int, default=DEFAULT_CARLA_UDP_PORT, help="UDP port nhận Control 4097 phía Bridge")
+    parser.add_argument("--hz", type=float, default=20.0, help="Tần số đồng bộ SOME/IP & CARLA tick (mặc định: 20 Hz)")
+    parser.add_argument("--watchdog-ms", type=float, default=200.0, help="Ngưỡng Watchdog mất gói Control (mặc định: 200 ms)")
+    parser.add_argument("--telemetry-out", default="", help="Đường dẫn xuất file telemetry CSV")
+    parser.add_argument("--auto-exit", action="store_true", help="Tự thoát sau khi xe dừng hẳn ở đích 2 giây")
+
+    viewer_group = parser.add_mutually_exclusive_group()
+    viewer_group.add_argument("--viewer", dest="viewer", action="store_true", help="Mở cửa sổ Pygame Cockpit (mặc định)")
+    viewer_group.add_argument("--no-viewer", dest="viewer", action="store_false", help="Chạy headless không mở cửa sổ Pygame")
+    parser.set_defaults(viewer=True)
+
     args = parser.parse_args()
 
+    label, traj_path, obs_path, moving_obs_path = resolve_scenario_paths(
+        args.tc, args.traj, args.obstacles, args.moving_obstacles
+    )
+
     bridge = CarlaSomeIpBridge(
-        args.host, args.port, args.traj,
-        args.obstacles, args.moving_obstacles,
-        not args.no_obstacles, args.town
+        carla_host=args.host,
+        carla_port=args.port,
+        traj_path=traj_path,
+        obs_path=obs_path,
+        moving_obs_path=moving_obs_path,
+        with_obstacles=not args.no_obstacles,
+        town=args.town,
+        scenario_label=label,
+        bind_ip=args.bind_ip,
+        ecu_ip=args.ecu_ip,
+        sd_mcast_ip=args.sd_mcast,
+        sd_port=args.sd_port,
+        motion_port=args.motion_port,
+        perception_port=args.perception_port,
+        carla_udp_port=args.carla_udp_port,
+        hz=args.hz,
+        watchdog_ms=args.watchdog_ms,
+        with_viewer=args.viewer,
+        telemetry_out=args.telemetry_out,
+        auto_exit=args.auto_exit,
     )
     bridge.run()

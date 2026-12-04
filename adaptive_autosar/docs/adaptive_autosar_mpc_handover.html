@@ -721,7 +721,7 @@
         <h5><span>Kiến trúc Adaptive AUTOSAR (SOA)</span> <span class="pill pill-blue">Hiện tại (PARA)</span></h5>
         <ul>
           <li>Tách biệt hoàn toàn <code>MpcControllerAppType</code> khỏi môi trường mô phỏng thông qua 3 <strong>Service Interfaces</strong> độc lập.</li>
-          <li>Tự động khám phá dịch vụ động qua <strong>SOME/IP Service Discovery</strong> (<code>224.224.224.245:30490</code>) mà không hardcode địa chỉ.</li>
+          <li>Tự động khám phá dịch vụ động qua <strong>SOME/IP Service Discovery</strong> (<code>224.244.224.245:30490</code>) mà không hardcode địa chỉ.</li>
           <li>Giữ nguyên 100% lõi toán học C++20 nhờ lớp bọc <strong>Adapter Pattern</strong> (<code>StubMpcController</code>).</li>
         </ul>
       </div>
@@ -774,7 +774,7 @@
         <g class="arch-node" onclick="inspectNode('someip')">
           <rect x="335" y="220" width="275" height="87" rx="8" fill="#0f172a"/>
           <text x="472" y="245" text-anchor="middle" font-size="13" font-weight="700" fill="#38bdf8">SOME/IP &amp; SD Transport</text>
-          <text x="472" y="265" text-anchor="middle" font-size="11.5" fill="#e2e8f0">Multicast SD: 224.224.224.245:30490</text>
+          <text x="472" y="265" text-anchor="middle" font-size="11.5" fill="#e2e8f0">Multicast SD: 224.244.224.245:30490</text>
           <text x="472" y="284" text-anchor="middle" font-size="11.5" fill="#94a3b8">Big-Endian Serialization (Network Order)</text>
         </g>
 
@@ -932,7 +932,7 @@
     <div id="tab-manifest" class="tab-content">
       <ul>
         <li><strong>Execution Management (<code>ara::exec</code>):</strong> Khi chạy <code>/opt/para_run/para-exec.sh</code>, Execution Manager (EM) nạp <em>Execution Manifest</em>, khởi chạy tiến trình <code>MpcControllerAppType_Process</code> và chờ ứng dụng báo cáo trạng thái <code>ExecutionState::kRunning</code> qua IPC.</li>
-        <li><strong>Service Instance Manifest &amp; SOME/IP-SD:</strong> Cấu hình nhóm multicast <code>224.224.224.245:30490</code>. Ngay khi khởi động, <code>PPort_VehicleControl</code> phát gói <code>OfferService(4097)</code>, đồng thời <code>RPort_VehicleMotion</code> và <code>RPort_Perception</code> kích hoạt <code>StartFindService(4096 / 4098)</code> và tự động gửi <code>SubscribeEventgroup</code> ngay khi nhận được bản tin Offer từ CARLA Bridge.</li>
+        <li><strong>Service Instance Manifest &amp; SOME/IP-SD:</strong> Cấu hình nhóm multicast <code>224.244.224.245:30490</code>. Ngay khi khởi động, <code>PPort_VehicleControl</code> phát gói <code>OfferService(4097)</code>, đồng thời <code>RPort_VehicleMotion</code> và <code>RPort_Perception</code> kích hoạt <code>StartFindService(4096 / 4098)</code> và tự động gửi <code>SubscribeEventgroup</code> ngay khi nhận được bản tin Offer từ CARLA Bridge.</li>
         <li><strong>An toàn khi khởi động lệch pha (Fail-Safe Startup):</strong> Nếu <code>MpcControllerAppType</code> chạy trước CARLA Bridge vài giây, cờ <code>motion=0, perc=0</code> giữ lệnh xuất ra ở mức an toàn tuyệt đối (<code>steer=0, accel=0</code>) cho đến khi cả 4 sự kiện hoàn tất bắt tay Subscribe.</li>
       </ul>
     </div>
@@ -1178,7 +1178,7 @@
     carla: "<strong>CARLA Simulator 0.9.15:</strong> Chạy trên Windows với cờ <code>-dx11 -prefernvidia -fps=20</code> trên GPU NVIDIA Quadro P1000. Ở chế độ Synchronous Mode (<code>fixed_delta_seconds = 0.05</code>), CARLA chỉ bước sang khung hình vật lý tiếp theo khi nhận lệnh <code>world.tick()</code> từ Bridge.",
     csv: "<strong>Dữ liệu Kịch bản &amp; Telemetry:</strong> Nạp quỹ đạo 3,699 điểm (rút gọn <code>[::2]</code> thành 1,850 điểm), 8 vật cản tĩnh và 1 vật cản di động. Cuối phiên chạy, Bridge xuất toàn bộ chuỗi sai số <code>lat_err</code>, <code>head_err</code>, vận tốc và gia tốc ra <code>para_simulation_telemetry.csv</code>.",
     bridge: "<strong>carla_someip_bridge.py:</strong> Đóng vai trò External ECU mô phỏng cảm biến &amp; cơ cấu chấp hành. Tự động phản hồi gói SOME/IP-SD, lưu cache tọa độ 8 vật cản tĩnh và hành lang OpenDRIVE để cắt giảm 85% lượt gọi RPC qua cầu mạng ảo WSL2.",
-    someip: "<strong>SOME/IP &amp; Service Discovery:</strong> Giao tiếp chuẩn AUTOSAR trên nền UDP. Multicast SD chạy tại <code>224.224.224.245:30490</code>; dữ liệu sự kiện đóng gói chuẩn Big-Endian (Network Byte Order) cho 3 Service ID: 4096, 4097 và 4098.",
+    someip: "<strong>SOME/IP &amp; Service Discovery:</strong> Giao tiếp chuẩn AUTOSAR trên nền UDP. Multicast SD chạy tại <code>224.244.224.245:30490</code>; dữ liệu sự kiện đóng gói chuẩn Big-Endian (Network Byte Order) cho 3 Service ID: 4096, 4097 và 4098.",
     aa: "<strong>MpcControllerAppType_Process:</strong> Tiến trình Adaptive Application được quản lý vòng đời bởi Execution Management (<code>ara::exec</code>), giao tiếp qua 2 Required Ports (4096, 4098) và 1 Provided Port (4097 tại cổng UDP 32000).",
     mpc: "<strong>StubMpcController &amp; C++20 MPC Core:</strong> Lớp Adapter sử dụng <code>std::mutex</code> để đồng bộ dữ liệu bất đồng bộ từ <code>ara::com</code> vào vòng lặp 20 Hz, gọi bộ giải QP-MPC (OSQP), bộ phát hiện vật cản Frenet OBB và lớp chắn an toàn vạch vàng."
   };

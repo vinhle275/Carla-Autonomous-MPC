@@ -6,6 +6,7 @@
 #include "impl_type_trajectorylist.h"
 #include "impl_type_trajectorypoint.h"
 #include "impl_type_vehiclecontrolcmd.h"
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -33,6 +34,7 @@ public:
     double GetYellowLineDistanceM() const;
     bool IsEmergencyBrakeActive() const;
     bool IsRoadblockActive() const;
+    bool IsWatchdogTripped() const;
 
 private:
     struct Impl;
@@ -41,12 +43,16 @@ private:
     mutable std::mutex m_mutex;
     TrajectoryPoint m_currentState{};
     TrajectoryList m_referenceTrajectory{};
+    TrajectoryList m_pendingTrajectory{};
     ObstacleActorList m_latestObstacles{};
     RoadCorridorState m_latestCorridor{};
 
     bool m_hasState{false};
     bool m_hasTrajectory{false};
+    bool m_hasPendingTrajectory{false};
     bool m_hasLiveCorridor{false};
+    std::chrono::steady_clock::time_point m_lastStateRxClock{};
+    double m_poseTimeoutMs{200.0};
 
     std::uint64_t m_stepCounter{0};
     double m_lastSolveTimeMs{0.0};
@@ -55,6 +61,7 @@ private:
     double m_lastYellowDistanceM{1.75};
     bool m_lastEmergency{false};
     bool m_lastRoadblock{false};
+    bool m_lastWatchdogTripped{false};
 };
 
 } // namespace mpc
